@@ -147,7 +147,7 @@ gpu-check:
 	uv run python -m footnote gpu check
 
 readme:
-	uv run python -m footnote readme
+	uv run python scripts/readme_numbers.py
 
 export:
 	uv run python -m footnote export
