@@ -1,8 +1,13 @@
 import dataclasses
+import os
+from pathlib import Path
 
 import numpy as np
 
 from footnote.runs.fingerprint import ChunkPrint, config_digest, index_fingerprint, max_vector_deviation
+from footnote.settings import load_settings
+
+SETTINGS_YAML = Path(__file__).resolve().parents[3] / "config" / "settings.yaml"
 
 
 def cp(doc="d1", n=0, **kw):
@@ -38,17 +43,31 @@ def test_every_field_changes_it():
     assert index_fingerprint([cp()], "y") != base
 
 
-def test_config_digest_ignores_comments_not_values(make_settings):
-    a = make_settings()
-    d1 = config_digest(a)
-    assert config_digest(a) == d1
-    # Same values, different comments: parse the same, so the digest cannot move.
-    from footnote.settings import load_settings
+def test_config_digest_ignores_comments_not_values(make_settings, tmp_path):
+    make_settings()  # a temp .env with fake secrets, named by FOOTNOTE_ENV_FILE
+    env = os.environ["FOOTNOTE_ENV_FILE"]
+    original = SETTINGS_YAML.read_text(encoding="utf-8")
+    line = "  float_dp: 6               # canonical JSON rounds floats to 6 dp (10.8 level 1); frozen"
+    assert line in original
 
-    assert len(d1) == 64
-    b = make_settings({"runs": {"float_dp": 5}})
-    assert config_digest(b) != d1
-    assert load_settings is not None
+    def digest(text: str) -> str:
+        path = tmp_path / f"s{len(list(tmp_path.glob('s*.yaml')))}.yaml"
+        path.write_text(text, encoding="utf-8")
+        return config_digest(load_settings(path, env_file=env, environ={}))
+
+    base = digest(original)
+    assert len(base) == 64 and digest(original) == base
+    # Comments only: an inline comment rewritten, the header edited, a line added. The digest must not move.
+    recommented = (
+        original.replace(line, "  float_dp: 6  # a different comment").replace(
+            "# Footnote", "# Footnote (edited header)", 1
+        )
+        + "\n# a trailing comment added by the test\n"
+    )
+    assert recommented != original
+    assert digest(recommented) == base
+    # A value: the digest moves.
+    assert digest(original.replace(line, "  float_dp: 5")) != base
 
 
 def test_max_vector_deviation():
