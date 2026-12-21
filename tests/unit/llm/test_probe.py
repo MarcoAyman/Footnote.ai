@@ -150,3 +150,19 @@ def test_cli_exit_zero_when_down(s, capsys):
     respx.post(NV).respond(401)
     assert probe.cli_probe(SimpleNamespace(provider="all", full=False, json=False)) == 0
     assert "key_invalid" in capsys.readouterr().out
+
+
+@respx.mock
+def test_nvidia_walk_continues_past_bad_request(s):
+    _first, b, _ = s.providers.nvidia.chat_models
+    route = respx.post(NV).mock(side_effect=[httpx.Response(400), httpx.Response(200, json=OK)])
+    st = probe._probe_nvidia(s, httpx.Client())
+    assert st.available and st.chat_model == b and st.retired == () and route.call_count == 2
+
+
+@respx.mock
+def test_nvidia_all_bad_request(s):
+    route = respx.post(NV).respond(422)
+    st = probe._probe_nvidia(s, httpx.Client())
+    assert not st.available and st.reason is ProviderReason.BAD_REQUEST and st.retired == ()
+    assert route.call_count == len(s.providers.nvidia.chat_models)

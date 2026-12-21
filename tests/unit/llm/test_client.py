@@ -145,3 +145,15 @@ def test_ollama_has_no_auth_header(s):
     r = LLMClient(get_profile(Provider.OLLAMA, s), settings=s).chat(MSG)
     assert "authorization" not in route.calls[0].request.headers and r.exchange.headers == {}
     assert r.exchange.body["model"] == "qwen3.5:9b-16k" and r.exchange.body["max_tokens"] == 2048
+
+
+@respx.mock
+@pytest.mark.parametrize("code", [400, 413, 422])
+def test_other_4xx_is_bad_request_and_not_retried(s, code):
+    route = respx.post(URL).respond(code, json={"detail": "nope"})
+    sleeps: list[float] = []
+    with pytest.raises(ProviderError) as e:
+        nvidia(s, sleeps).chat(MSG, model="m")
+    assert e.value.reason is ProviderReason.BAD_REQUEST and e.value.status == code
+    assert route.call_count == 1 and sleeps == []
+    assert e.value.exchange.error_code == "bad_request"

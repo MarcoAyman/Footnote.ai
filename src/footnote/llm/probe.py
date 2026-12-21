@@ -124,6 +124,7 @@ def _probe_nvidia(s: Settings, http: httpx.Client) -> ProviderStatus:
         return _status(s, Provider.NVIDIA, False, ProviderReason.NO_KEY, None, full=True)
     client = LLMClient(prof, http=http, settings=s, max_attempts=1)
     retired: list[str] = []
+    refused = False
     for model in prof.chat_models:
         try:
             client.chat(
@@ -133,9 +134,13 @@ def _probe_nvidia(s: Settings, http: httpx.Client) -> ProviderStatus:
             if exc.reason is ProviderReason.RETIRED:
                 retired.append(model)
                 continue
+            if exc.reason is ProviderReason.BAD_REQUEST:  # this model refuses the request: try the next one
+                refused = True
+                continue
             return _status(s, Provider.NVIDIA, False, exc.reason, None, retired=tuple(retired), full=True)
         return _status(s, Provider.NVIDIA, True, ProviderReason.OK, model, retired=tuple(retired), full=True)
-    return _status(s, Provider.NVIDIA, False, ProviderReason.RETIRED, None, retired=tuple(retired), full=True)
+    last = ProviderReason.BAD_REQUEST if refused else ProviderReason.RETIRED
+    return _status(s, Provider.NVIDIA, False, last, None, retired=tuple(retired), full=True)
 
 
 # --- public ---------------------------------------------------------------------------------------

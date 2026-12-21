@@ -122,6 +122,7 @@ class ProviderReason(StrEnum):
     KEY_INVALID = "key_invalid"
     RETIRED = "retired"
     THROTTLED = "throttled"
+    BAD_REQUEST = "bad_request"  # other 4xx (400/413/422): this request or model is refused; not retried
     UNAVAILABLE = "unavailable"
     MODEL_MISSING = "model_missing"
     DIGEST_MISMATCH = "digest_mismatch"

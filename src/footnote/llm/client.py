@@ -85,6 +85,8 @@ def _status_reason(status: int) -> ProviderReason:
         return ProviderReason.KEY_INVALID
     if status in (402, 429):
         return ProviderReason.THROTTLED
+    if 400 <= status < 500:  # 400/413/422 and the rest: retrying the same bytes cannot help
+        return ProviderReason.BAD_REQUEST
     return ProviderReason.UNAVAILABLE
 
 
