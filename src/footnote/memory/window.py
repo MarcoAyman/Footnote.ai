@@ -47,3 +47,9 @@ def fits(estimate: TokenEstimate, budget: WindowBudget) -> bool:
 def truncation_guard(prompt_tokens: int | None, budget: WindowBudget) -> bool:
     """True (turn failed, window_overflow) when the vendor prompt_tokens exceed room; None -> False."""
     return prompt_tokens is not None and prompt_tokens > budget.room
+
+
+def request_max_tokens(budget: WindowBudget) -> int:
+    """`max_tokens` for the answer request: thinking tokens count against it, so the thinking reserve is added
+    (0 when thinking is off). `fits` already keeps both reserves free in the window."""
+    return budget.output_reserve + budget.thinking_reserve

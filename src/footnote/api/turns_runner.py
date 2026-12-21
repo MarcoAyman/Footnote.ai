@@ -441,7 +441,7 @@ def _pipeline(
                 target.model,
                 req.thinking,
                 ans_prompt.response_format(prompts),
-                budget.output_reserve,
+                mem_window.request_max_tokens(budget),
             )
             request = {
                 "url": profile.base_url.rstrip("/") + "/chat/completions",
@@ -469,7 +469,7 @@ def _pipeline(
             "messages": p.messages,
             "thinking": req.thinking,
             "response_format": ans_prompt.response_format(prompts),
-            "max_tokens": p.budget.output_reserve,
+            "max_tokens": mem_window.request_max_tokens(p.budget),
         }
 
     with flow.stage(7) as t:
