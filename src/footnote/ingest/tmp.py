@@ -1,6 +1,7 @@
 """/dev/shm/footnote-<job>/ work directories (plan 4.4): clear temp files for uploads live only here. Owner: P2-A.
 
-Built by the P2 spine so the pipeline runs end to end; P2-A owns it from here (e.g. the TMPDIR switch for Docling).
+Built by the P2 spine so the pipeline runs end to end; P2-A owns it from here (`tmpdir_env`: the TMPDIR switch for
+Docling).
 """
 
 from __future__ import annotations
@@ -36,3 +37,30 @@ def shm_workdir(job: str, *, shm_dir: Path | None = None) -> Iterator[Path]:
         yield path
     finally:
         shutil.rmtree(path, ignore_errors=True)
+
+
+_TMP_VARS = ("TMPDIR", "TEMP", "TMP")
+
+
+@contextmanager
+def tmpdir_env(workdir: Path) -> Iterator[Path]:
+    """Point TMPDIR/TEMP/TMP and `tempfile.tempdir` at `workdir` (Docling's temp files stay in /dev/shm, P15).
+
+    Process-global: the worker converts one document at a time. Restores the previous values in finally.
+    """
+    import tempfile
+
+    saved = {k: os.environ.get(k) for k in _TMP_VARS}
+    saved_tempdir = tempfile.tempdir
+    try:
+        for k in _TMP_VARS:
+            os.environ[k] = str(workdir)
+        tempfile.tempdir = str(workdir)
+        yield Path(workdir)
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        tempfile.tempdir = saved_tempdir
