@@ -17,6 +17,7 @@ part, clause or heading section). Every chunk is a slice of the one document tex
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass, field
 from statistics import median
@@ -49,7 +50,7 @@ from footnote.runs.stage import StageTimer
 from footnote.settings import Settings
 from footnote.types import StageStatus
 
-STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 3  # bump when the output for the same input changes (resume fingerprint)
 
 INLINE = frozenset({NodeKind.SENTENCE, NodeKind.NUMBER, NodeKind.LETTER})
 LEAF_NODE_KINDS = frozenset({NodeKind.PARA, NodeKind.BLOCK, NodeKind.EDITORIAL, NodeKind.RN, NodeKind.TABLE})
@@ -304,6 +305,8 @@ def _collect(ix: _Index) -> list[tuple[int, int, int]]:
         if n.kind is NodeKind.TOC:
             out.append((idx, n.char_start, n.char_end))
             return
+        if n.kind is NodeKind.HEADING:  # generic headings are text too: they open the prose run below them
+            out.append((idx, n.char_start, min([ix.nodes[c].char_start for c in kids] + [n.char_end])))
         is_leaf = n.kind in LEAF_NODE_KINDS or (
             n.kind in (NodeKind.SECTION, NodeKind.CLAUSE, NodeKind.RN) and not _has_leaf(ix, idx)
         )
@@ -432,8 +435,75 @@ def _halve(ix: _Index, s: int, e: int, limit: int) -> list[tuple[int, int]]:
     return _halve(ix, words[0][0], words[mid - 1][1], limit) + _halve(ix, words[mid][0], words[-1][1], limit)
 
 
-def _leaves(ix: _Index) -> list[Leaf]:
+_PROSE_RUN = frozenset({NodeKind.BLOCK, NodeKind.HEADING})
+
+
+def _container(ix: _Index, idx: int) -> int:
+    n = ix.nodes[idx]
+    return ix.container_of(idx) if n.kind not in CONTAINERS or _is_subclause(ix, n) else idx
+
+
+def _structural(ix: _Index, idx: int, s: int, e: int, t: int, ctx: NodeKind | None) -> list[Leaf]:
+    """An Abs. / § / clause / Rn. leaf, split at Satz boundaries above leaf_split_tokens."""
     st = ix.settings.chunking
+    n = ix.nodes[idx]
+    kind = _leaf_kind(ix, n, ctx)
+    anchors, trail, flags = ix.describe(idx)
+    container = _container(ix, idx)
+    parts = _split(ix, idx, s, e, t, st.leaf_split_tokens) if t > st.leaf_split_tokens else [(s, e, None)]
+    if t > st.leaf_hard_max_tokens:  # one Satz above the hard max: cut it at word boundaries
+        parts = [
+            (hs, he, first if hs == ps else None)
+            for ps, pe, first in parts
+            for hs, he in _halve(ix, ps, pe, st.leaf_hard_max_tokens)
+        ]
+    out: list[Leaf] = []
+    for ps, pe, first in parts:
+        a = anchors.model_copy()
+        f = set(flags)
+        if len(parts) > 1:
+            f.add("split")
+            if first:
+                a.sentence = first
+                a.label = (a.label or "").replace(f" {ix.law}", "") + f" Satz {first}"
+                if ix.law and a.section:
+                    a.label += f" {ix.law}"
+        out.append(Leaf(ps, pe, kind, container, a, list(trail), f))
+    return out
+
+
+def _prose(ix: _Index, run: list[tuple[int, int, int]], ctx: NodeKind | None) -> list[Leaf]:
+    """Word windows over a run of prose regions (or the row groups of one table); each window takes the node,
+    trail and container of the region it starts in."""
+    st = ix.settings.chunking
+    first = ix.nodes[run[0][0]]
+    rs, re_ = run[0][1], run[-1][2]
+    is_table = first.kind is NodeKind.TABLE
+    spans = _row_groups(ix, rs, re_) if is_table else _windows(ix, rs, re_)
+    starts = [r[1] for r in run]
+    out: list[Leaf] = []
+    for ws, we in spans:
+        idx = run[max(0, bisect_right(starts, ws) - 1)][0]
+        n = ix.nodes[idx]
+        anchors, trail, flags = ix.describe(idx)
+        if is_table:
+            flags.add("table")
+        kind = _leaf_kind(ix, n, ctx)
+        container = _container(ix, idx)
+        pieces = _halve(ix, ws, we, st.leaf_hard_max_tokens)
+        for ps, pe in pieces:
+            f = set(flags) | ({"split"} if len(pieces) > 1 else set())
+            tr = list(trail)
+            if is_table and ps > rs:
+                nl = ix.text.find("\n", rs, re_)
+                head = ix.text[rs : nl if nl >= 0 else re_].strip()
+                if head:
+                    tr.append(head[: ix.title_chars].rstrip())
+            out.append(Leaf(ps, pe, kind, container, anchors.model_copy(), tr, f))
+    return out
+
+
+def _leaves(ix: _Index) -> list[Leaf]:
     out: list[Leaf] = []
     regions = _collect(ix)
     pending: list[tuple[int, int, int, bool]] = []  # node, start, end, structural
@@ -448,51 +518,29 @@ def _leaves(ix: _Index) -> list[Leaf]:
             s = ix.strip_marker(n, s, e)
         pending.append((idx, s, e, structural))
     tokens = count_tokens_many([ix.text[s:e] for _, s, e, _ in pending], ix.settings)
-    for (idx, s, e, structural), t in zip(pending, tokens, strict=True):
+    i = 0
+    while i < len(pending):
+        idx, s, e, structural = pending[i]
+        t = tokens[i]
         n = ix.nodes[idx]
         ctx = _context(ix, idx)
-        kind = _leaf_kind(ix, n, ctx)
-        anchors, trail, flags = ix.describe(idx)
-        container = ix.container_of(idx) if n.kind not in CONTAINERS or _is_subclause(ix, n) else idx
-        if n.kind is NodeKind.TOC:
-            container = idx
         if structural or (n.kind is NodeKind.EDITORIAL and ctx is not None):
-            parts = (
-                _split(ix, idx, s, e, t, st.leaf_split_tokens) if t > st.leaf_split_tokens else [(s, e, None)]
-            )
-            if t > st.leaf_hard_max_tokens:  # one Satz above the hard max: cut it at word boundaries
-                parts = [
-                    (hs, he, first if hs == ps else None)
-                    for ps, pe, first in parts
-                    for hs, he in _halve(ix, ps, pe, st.leaf_hard_max_tokens)
-                ]
-            for ps, pe, first in parts:
-                a = anchors.model_copy()
-                f = set(flags)
-                if len(parts) > 1:
-                    f.add("split")
-                    if first:
-                        a.sentence = first
-                        a.label = (a.label or "").replace(f" {ix.law}", "") + f" Satz {first}"
-                        if ix.law and a.section:
-                            a.label += f" {ix.law}"
-                out.append(Leaf(ps, pe, kind, container, a, list(trail), f))
+            out.extend(_structural(ix, idx, s, e, t, ctx))
+            i += 1
             continue
-        if n.kind is NodeKind.TABLE:
-            spans = _row_groups(ix, s, e)
-            flags.add("table")
-        else:
-            spans = _windows(ix, s, e)
-        for ws, we in spans:
-            pieces = _halve(ix, ws, we, st.leaf_hard_max_tokens)
-            for ps, pe in pieces:
-                f = set(flags) | ({"split"} if len(pieces) > 1 else set())
-                tr = list(trail)
-                if n.kind is NodeKind.TABLE and ps > s:
-                    head = ix.text[s : ix.text.find("\n", s, e) if "\n" in ix.text[s:e] else e].strip()
-                    if head:
-                        tr.append(head[: ix.title_chars].rstrip())
-                out.append(Leaf(ps, pe, kind, container, anchors.model_copy(), tr, f))
+        if n.kind not in _PROSE_RUN:
+            out.extend(_prose(ix, [(idx, s, e)], ctx))
+            i += 1
+            continue
+        run = [(idx, s, e)]  # headings + blocks back to back (only whitespace between) are windowed together
+        i += 1
+        while i < len(pending):
+            idx2, s2, e2, st2 = pending[i]
+            if st2 or ix.nodes[idx2].kind not in _PROSE_RUN or ix.text[run[-1][2] : s2].strip():
+                break
+            run.append((idx2, s2, e2))
+            i += 1
+        out.extend(_prose(ix, run, ctx))
     out.sort(key=lambda lf: (lf.start, lf.end))
     return out
 

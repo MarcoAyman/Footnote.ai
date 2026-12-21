@@ -221,3 +221,12 @@ def test_stage_fails_on_a_leaf_over_the_hard_max(monkeypatch):
     with pytest.raises(m.IngestFailure) as e:
         ck.chunk(ctx, StageTimer(5, "chunk"), tree)
     assert e.value.code is m.IngestError.LEAF_OVER_MAX
+
+
+def test_generic_headings_are_inside_leaves():
+    h = m.ElementKind.HEADING
+    pages = [[(f"Feld {i} Angaben zur Person", h, True, 12.0) for i in range(1, 30)] + ["Ende des Formulars."]]
+    tree, chunks = chunks_of(m.Family.F5, pages)
+    audit = ck.coverage(tree, chunks)
+    assert audit.excluded["labels"] == 0 and audit.gap_share == 0.0
+    assert any(c.level == "leaf" and c.text.startswith("Feld 1 Angaben") for c in chunks)
