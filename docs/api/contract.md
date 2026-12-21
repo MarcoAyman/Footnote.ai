@@ -63,20 +63,35 @@ On disk a run is `runs/<YYYYMMDD-HHMMSS>_<kind>_<8hex>/stageN-<name>/{manifest.j
 
 ## Endpoints
 
-| endpoint | phase |
-|---|---|
-| `GET /health` | P1 (shape fixed) |
-| `GET /providers`, `POST /providers/probe` | shape fixed at P4 |
-| `GET /library`, `GET /library/atlas` | shape fixed at P4 |
-| `GET/POST /sessions`, `GET/PATCH/DELETE /sessions/{sid}` (delete answers 204) | shape fixed at P4 |
-| `GET/POST /sessions/{sid}/documents` (multipart `file`) | shape fixed at P4 |
-| `POST /sessions/{sid}/documents/attach`, `DELETE /sessions/{sid}/documents/{did}` | shape fixed at P4 |
-| `GET /documents/{did}`, `GET /documents/{did}/trace` | shape fixed at P4 |
-| `GET /documents/{did}/pages/{n}.webp`, `GET /documents/{did}/pages/{n}/meta` | shape fixed at P4 |
-| `GET /chunks/{doc8}:{ordinal}` | shape fixed at P4 |
-| `POST /sessions/{sid}/turns` (202), `GET /turns/{tid}`, `GET /sessions/{sid}/turns` | shape fixed at P4 |
-| `GET /sessions/{sid}/memory` | shape fixed at P4 |
-| `POST /ask` (stateless, synchronous, library only) | shape fixed at P4 |
+Request and response models are the pydantic classes in `src/footnote/api/schemas.py` (and `routes/documents.py`);
+`docs/api/openapi.json` is generated from them. Every non-GET request needs `X-Footnote-Client: 1`.
+
+| endpoint | success | response model | notes |
+|---|---|---|---|
+| `GET /health` | 200 | `HealthResponse` | |
+| `GET /providers` | 200 | `ProvidersResponse` | light probe, never loads a model |
+| `POST /providers/probe` | 200 | `ProvidersResponse` | full one-token probe |
+| `GET /library`, `GET /library/atlas` | 200 | library models | |
+| `GET /sessions` | 200 | `SessionList` | newest first, deleting sessions hidden |
+| `POST /sessions` | 201 | `SessionOut` | title defaults to `Neue Sitzung`, provider and thinking to settings |
+| `GET /sessions/{sid}` | 200 | `SessionOut` | 404 unknown, 409 `session_deleting` |
+| `PATCH /sessions/{sid}` | 200 | `SessionOut` | title, provider, thinking |
+| `DELETE /sessions/{sid}` | 204 | none | shreds the session (key, blobs, rows, BM25 postings, page renders) |
+| `GET/POST /sessions/{sid}/documents` | 200 / 202 | documents | multipart `file` |
+| `POST /sessions/{sid}/documents/attach`, `DELETE /sessions/{sid}/documents/{did}` | 200 / 204 | documents | |
+| `GET /documents/{did}`, `GET /documents/{did}/trace` | 200 | documents, `StageEnvelope` | upload needs `?session_id=` |
+| `GET /documents/{did}/pages/{n}.webp` | 200 | `image/webp` | rendered from the PDF, cached in RAM |
+| `GET /documents/{did}/pages/{n}/meta` | 200 | `PageMeta` | `?turn=&cite=` adds that citation's boxes (needs the turn's `session_id`) |
+| `GET /chunks/{doc8}:{ordinal5}` | 200 | `ChunkOut` | 400 malformed id, 404 unknown or invisible |
+| `POST /sessions/{sid}/turns` | 202 | `TurnAccepted` | checked before storing: 404, 409 `session_deleting`, 409 `compaction_in_progress`, 409 `turn_cap_reached`, 422 over `max_message_chars`, 404 foreign `document_ids`, 409 `no_documents` |
+| `GET /turns/{tid}` | 200 | `Turn` | poll until status is `answered`, `partial`, `refused` or `failed`; while `running`, `stage` + finished `stages` |
+| `GET /sessions/{sid}/turns` | 200 | `TurnList` | in seq order |
+| `GET /sessions/{sid}/memory` | 200 | `Memory` | window gauge, notes, full turns, `compacting` |
+| `POST /ask` | 200 | `AskResponse` | stateless, synchronous, library only; `provider` may be `auto`; nothing is stored |
+
+A turn that fails (`status: failed`) carries `error: {code, message}`; a restart while a turn ran gives
+`error.code = interrupted`. Refusals are not errors: `status: refused`, `refusal_reason` one of `code:law_not_in_scope`,
+`code:no_evidence`, `model`, `verify:none_backed`.
 
 Recorded real bodies for the contract check live in `web/src/api/__recorded__/` (`paths.recorded_dir`), one file per
 exchange, written by the P4 integration job and parsed by `make contract-check`; naming and shape in the README there.
