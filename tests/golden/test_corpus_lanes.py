@@ -32,8 +32,11 @@ def test_b15_partial_page_2_is_ocr(golden):
     assert t.page_count == 2 and t.pages[1].lane is m.Lane.OCR and t.pages[0].lane is not m.Lane.SKIP
 
 
-@pytest.mark.skip(reason="P2-C: unskip with the store (needs Postgres + Ollama)")
 def test_unsearchable_docs_are_ready_without_chunks(golden):
+    from footnote.db.pool import ping
+
+    if not ping():
+        pytest.skip("Postgres not reachable (the store stage writes the row)")
     for key in ("B29", "C08", "C20"):
         st = golden(key, "store")[8]
         assert (st.status, st.searchable, st.leaves, st.parents) == ("ready", False, 0, 0)
