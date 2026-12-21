@@ -1,6 +1,6 @@
 # Evaluation log
 
-Every tuning attempt on the dev split, adopted or not (plan 10.4, PREREGISTRATION 6), and every deviation (PREREGISTRATION 7). Numbers come from run records under `runs/` and the files in `docs/results/`.
+Every tuning attempt on the dev split, adopted or not (PREREGISTRATION 6), and every deviation (PREREGISTRATION 7). Numbers come from run records under `runs/` and the files in `docs/results/`.
 
 ## 2026-12-21: retrieval grid and refusal thresholds (`make tune`)
 
@@ -23,8 +23,9 @@ Retrieval-only dev runs, 60 items (48 answerable, 12 unanswerable). Full table: 
 
 ## 2026-12-21: first full dev run on local (`make eval SPLIT=dev PROVIDER=ollama`)
 
-Run `20261221-183029_eval-dev_cfd15af1`, tuned config, local answerer `qwen3.5:9b-16k`, judge not run. Numbers:
-`docs/results/dev_run.json`. `make rescore` reproduces every metric file byte for byte.
+Run `20261221-183029_eval-dev_cfd15af1`, tuned config, local answerer `qwen3.5:9b-16k`, judge not run. Numbers from
+its run record under `runs/` (`docs/results/dev_run.json` now holds the adopted NVIDIA run, below). `make rescore`
+reproduces every metric file of this run byte for byte.
 
 | Metric | Value | 95% CI | n |
 |---|---:|---|---:|
@@ -42,7 +43,7 @@ Run `20261221-183029_eval-dev_cfd15af1`, tuned config, local answerer `qwen3.5:9
 - Nothing was changed after this run: a prompt or model change is outside the pre-registered tuning rules and is
   left as an open item.
 
-## 2026-12-21: answer prompt, over-refusal and schema failures (structural change, plan 10.4 spirit)
+## 2026-12-21: answer prompt, over-refusal and schema failures (structural change)
 
 Diagnosis from run `20261221-183029_eval-dev_cfd15af1` (local, original prompt):
 
@@ -106,9 +107,9 @@ NVIDIA, `nvidia/nemotron-3.5-super-vl-120b-a12b` (`make eval SPLIT=dev PROVIDER=
 - `docs/results/dev_run.json` describes the NVIDIA C1 run (the adopted config).
 - Run notes: C2 on NVIDIA ran with `FOOTNOTE_SETTINGS` pointing `paths.prompts_dir` at a copy of the C2 prompt
   (`fdae41f`), so the branch did not have to be checked out at an old commit. Its `config_digest` therefore does not
-  pin the prompt bytes. Commits from a parallel session landed on the branch between runs; they touch only comments,
-  docstrings, tests, README and web files. NVIDIA runs C1 and C3 show `git_dirty` because of that session's
-  uncommitted files, none under `config/` or `src/`.
+  pin the prompt bytes. Other commits landed on the branch between runs; they touch only comments, docstrings, tests,
+  README and web files. NVIDIA runs C1 and C3 show `git_dirty` because of uncommitted files outside `config/` and
+  `src/`.
 
 ## 2026-12-21: deviations before the test runs (PREREGISTRATION section 8)
 

@@ -119,8 +119,8 @@ Source: `web/public/data/results/latest.json`, exported from `docs/results/test_
 - Last full dev run (`docs/results/dev_run.json`, `20261221-192850_eval-dev_d2f10aca`): provider nvidia, model `nvidia/nemotron-3.5-super-vl-120b-a12b`, 60 items, status valid (0.0% failed items; the limit is 5%).
   MRR@10 0.686 (0.580–0.790, n = 48); correctly cited 52.1% (37.5–66.7, 25 of 48); refusal accuracy 100.0% (100.0–100.0, 12 of 12); false refusals 22.9% (12.5–35.4, 11 of 48).
 
-- Test items: LLM-drafted, builder-reviewed, code-checked; 0 of 40 human-checked ([`eval/LABELLING.md`](eval/LABELLING.md)).
-- Pre-registration: [`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md). Test set frozen at tag `testset-de_v1-frozen` (commit `510c751`), lock sha256 `722967dcf96a…`.
+- Test items: LLM-drafted, reviewed with an AI coding assistant, code-checked; 0 of 40 human-checked ([`eval/LABELLING.md`](eval/LABELLING.md)).
+- Pre-registration: [`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md). Test set frozen at tag `testset-de_v1-frozen` (commit `510c751`), `de_v1.lock` sha256 `8bb9c611d2a2…`.
 - Tuning closed at tag `eval-freeze`: commit `42a36d3`. Headline provider (settings): Cloud (NVIDIA API).
 - Test-split executions recorded in `eval/test_runs.jsonl`: 3.
 - Every value is the point estimate with its 95% percentile-bootstrap interval (10,000 resamples) and its n. Tuning attempts and deviations are logged in [`docs/eval.md`](docs/eval.md).
@@ -138,7 +138,7 @@ Source: `web/public/data/results/latest.json`, exported from `docs/results/test_
 | Why memory per session? | One matter, one memory. Notes are keyed by session and encrypted with its key, so nothing crosses between matters. |
 | Why a key per session? | A stolen database dump should be useless, and "delete" should mean gone: destroying the key makes every row it encrypted unreadable. |
 | Why not pgcrypto? | The plaintext and the key would pass through SQL. Encryption happens in the Python process instead. |
-| Why trust the numbers? | Pre-registered rules, a test set frozen before tuning, a scoring kit that shares no code with the system, every test run logged, and `make rescore` reproduces each metric byte for byte. |
+| Why trust the numbers? | Pre-registered rules, a test set frozen before tuning, a scoring kit that shares no code with the system, every test run logged, and `make rescore` recomputes each metric byte for byte from its run record. |
 
 ## Screens
 
@@ -151,7 +151,7 @@ Source: `web/public/data/results/latest.json`, exported from `docs/results/test_
 
 ![Proof page: the headline measures of the median NVIDIA test run (MRR@10 0.658, correctly cited 61.6%, refusal accuracy 96.4%) with their intervals; the Local column shows "—"](docs/assets/proof.png)
 
-<sub>**Proof.** The proof page reads the snapshot `make export` writes from the same results files as the table above: the median of the three NVIDIA test runs, with its 95% intervals. Local has no test run yet, so its cells show "—".</sub>
+<sub>**Proof.** The proof page reads the snapshot `make export` writes from the same results files as the table above: the median of the three NVIDIA test runs, with its 95% intervals. Further down it lists every test run, the provider pins and the dev retrieval grid. Local has no test run yet, so its cells show "—".</sub>
 
 ## Quick start
 
@@ -170,7 +170,7 @@ make dev              # API + worker on http://127.0.0.1:8040
 make web-dev          # the console on http://127.0.0.1:5184
 ```
 
-In the workspace, press **Use the samples** (the BGB and the synthetic lease), ask *Mit welcher Frist kann der Mieter kündigen?*, then click footnote 1. From the shell: `make ask Q="..."` asks the library without a session, and `make probe` shows which providers answer. To use Cloud sessions, put `NVIDIA_API_KEY` in `.env`; nothing else changes.
+In the workspace, press **Use the samples** (the BGB and the synthetic lease), ask *Mit welcher Frist kann der Mieter kündigen?*, then click footnote 1. From the shell: `make ask Q="..."` asks the library without a session, and `make probe` shows which providers answer. To use Cloud sessions, put `NVIDIA_API_KEY` in `.env`. The Cloud model answers differently from the local one and often refuses § 573c questions (see "Honest limits").
 
 Evaluation: `make tune` (the dev grid), `make eval SPLIT=dev PROVIDER=ollama`, `make rescore RUN=<run id>`, then `make readme` to rewrite the results section. Checks: `make test`, `make test-integration`, `make web-test`, `make web-check` and `make prepush` (secret scan, private-name gate, licence gate, public-text gate).
 
@@ -190,13 +190,15 @@ The MIT licence covers the code only. The data is covered by `data/NOTICE.md`.
 - **The headline numbers are the cloud model's, not the local one's.** The pre-registration named local Ollama as the headline provider. It was changed to the NVIDIA API before any test run, and the change is recorded as a deviation ([`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md), section 8). Local test runs have not been made yet.
 - **The local 9B model refuses too often.** With the original prompt it refused 29 of 48 answerable dev questions as not covered, although the gold quote was in its context for 26 of them. The adopted prompt raised its dev correctly-cited rate from 20.8% to 50.0%, but its fabricated-quote rate also rose (11.4% to 14.8%), so on local the change did not pass the tuning rule. Every attempt is in [`docs/eval.md`](docs/eval.md).
 - **About one answerable question in four is still refused.** On the test split the cloud model refused 26 of 112 answerable questions (23.2% false refusals).
+- **Cloud often refuses § 573c questions.** In a live check on sessions with the BGB and the synthetic lease, the Cloud model (`nvidia/nemotron-3.5-super-vl-120b-a12b`) with thinking off often refused § 573c questions, reading the section as a rule for landlords only: it answered 1 of 4 asks of the notice-period question and 5 of 11 asks across four questions. With thinking on it answered 2 of 2, with verified citations. Identical requests at temperature 0 and a fixed seed did not always give the same reply.
 - **Compounds still hurt keyword search.** There is no compound splitter: a question that says *Frist* can miss a § that says *Kündigungsfrist* in BM25, and then rests on the dense arm.
 - **Encryption protects data at rest, not a running machine.** Someone with the running host, its `.env` and the keystore can read everything; so can anyone who reads process memory or unencrypted swap.
 - **Some data is in clear on purpose.** Embedding vectors (text can be partly recovered from vectors), anchors, page numbers, families, sizes and timestamps. pgvector can only compare vectors it can read.
 - **Keystore journal residue.** The keystore uses SQLite's rollback journal. When a session is deleted, the page holding its wrapped key is copied into the journal, and the journal is unlinked, not zeroed (`secure_delete` covers the main file only). Old copies of `data/keystore/` also keep deleted keys alive; the keystore is meant to be left out of backups.
 - **Cloud mode sends text off the machine.** One turn's prompt, notes, earlier turns and selected passages go to the NVIDIA API. Its 131,072-token window is assumed, not measured.
-- **The test set is LLM-drafted.** Items were drafted by a model of a third family, reviewed by a model-assisted builder and checked by code; the human-checked count is in the results section. No judge model ran, so no judged answer-correctness number is reported.
-- **Not every repro level ran.** The three test runs were made, but three repeat ingests, repeat local runs and a run from a clean clone were skipped to ship, and there is no repro command for them yet.
+- **The test set is LLM-drafted.** Items were drafted by a model of a third family, reviewed with an AI coding assistant against code checks, an independent BM25 baseline and the page text, and checked by code. No lawyer wrote or checked them; the human-checked count is in the results section. No judge model ran, so no judged answer-correctness number is reported.
+- **Not every repro level ran.** The three test runs were made, but three repeat ingests, repeat local runs and a run from a clean clone were not, and there is no repro command for them yet. The redistributable-slice run (`eval run --slice`) is not built yet either.
+- **Run records stay local.** They hold passage text from fetch-only PDFs, so they are not published. `make rescore` recomputes every metric byte for byte from a run record (checked for the three test runs), but only on the machine that holds the records; the repository carries the per-run metrics in `docs/results/`.
 - **The published test files are cut copies.** The frozen split files stay local, because 55 gold excerpts quote fetch-only PDFs. [`eval/testset/de_v1_public/`](eval/testset/de_v1_public/) holds the same lines with those excerpts cut to their first words. `uv run python scripts/split_public.py verify` rebuilds them from the fetched PDFs and checks both files against the frozen lock hash.
 - **One host, one OS.** The app runs on the host (no app image), has been tested on Linux only and needs Ollama on the same machine.
 

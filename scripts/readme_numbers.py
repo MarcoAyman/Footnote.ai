@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import subprocess
 import sys
@@ -35,6 +36,7 @@ WEB_LATEST = ROOT / "web" / "public" / "data" / "results" / "latest.json"
 SETTINGS = ROOT / "config" / "settings.yaml"
 TEST_RUNS = ROOT / "eval" / "test_runs.jsonl"
 HUMAN_SUBSET = ROOT / "eval" / "labels" / "human_subset.csv"
+LOCK = ROOT / "eval" / "testset" / "de_v1.lock"
 START, END = "<!-- numbers:start -->", "<!-- numbers:end -->"
 DASH = "—"
 
@@ -352,12 +354,8 @@ def dev_section() -> list[str]:
 def provenance(cfg: dict[str, Any]) -> list[str]:
     frozen = tag_commit("testset-de_v1-frozen")
     freeze = tag_commit("eval-freeze")
-    lock = None
-    for name in ("dev_run.json", "dev_arms.json"):
-        d = load_json(RESULTS / name)
-        if d and d.get("lock_sha256"):
-            lock = d["lock_sha256"]
-            break
+    # sha256 of the lock file itself (the commitment the tag message names), not of a split file
+    lock = hashlib.sha256(LOCK.read_bytes()).hexdigest() if LOCK.is_file() else None
     n_test = 0
     if TEST_RUNS.is_file():
         n_test = sum(1 for ln in TEST_RUNS.read_text(encoding="utf-8").splitlines() if ln.strip())
@@ -369,12 +367,12 @@ def provenance(cfg: dict[str, Any]) -> list[str]:
         human = f"{sum(1 for r in rows if (r.get('verdict') or '').strip())} of {len(rows)}"
     return [
         (
-            f"- Test items: LLM-drafted, builder-reviewed, code-checked; {human} human-checked "
+            f"- Test items: LLM-drafted, reviewed with an AI coding assistant, code-checked; {human} human-checked "
             "([`eval/LABELLING.md`](eval/LABELLING.md))."
         ),
         (
             f"- Pre-registration: [`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md). Test set frozen at tag "
-            f"`testset-de_v1-frozen` ({f'commit `{frozen}`' if frozen else 'not found'}), lock sha256 "
+            f"`testset-de_v1-frozen` ({f'commit `{frozen}`' if frozen else 'not found'}), `de_v1.lock` sha256 "
             f"`{lock[:12] + '…' if lock else DASH}`."
         ),
         (

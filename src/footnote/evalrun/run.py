@@ -503,7 +503,7 @@ def _log_tune(
     path = s.resolve(EVAL_LOG)
     if not path.exists():
         path.write_text(
-            "# Evaluation log\n\nEvery tuning attempt on the dev split, adopted or not (plan 10.4, PREREGISTRATION 6),"
+            "# Evaluation log\n\nEvery tuning attempt on the dev split, adopted or not (PREREGISTRATION 6),"
             " and every deviation (PREREGISTRATION 7). Numbers come from run records under `runs/` and the files in"
             " `docs/results/`.\n",
             encoding="utf-8",
