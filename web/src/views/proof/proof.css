@@ -232,3 +232,15 @@
 .proof .table-scroll {
   overflow-x: auto;
 }
+
+/* Phones: run-record tables keep each value on one line and scroll sideways inside their region. */
+@media (max-width: 40rem) {
+  .rows .plain {
+    min-width: max-content;
+  }
+  .rows .plain th,
+  .rows .plain .mono {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}

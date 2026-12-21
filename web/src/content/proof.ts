@@ -1,10 +1,10 @@
-/** Proof page copy (route `/proof`). Values come only from results/latest.json; until P6 every cell shows "—". */
+/** Proof page copy (route `/proof`). Values come only from the results/*.json files `make export` writes; a missing value shows "—". */
 export const proofHead = {
   title: { lead: 'The proof page:', em: 'numbers you can recompute' },
-  intro: 'The test set is frozen and pushed before any tuning. Every figure is recomputed from run records, three runs per provider, the median reported and all three shown.',
+  intro: 'The test set was frozen and tagged before any tuning. Every figure comes from a recorded test run, and make rescore recomputes it from the run record byte for byte. Each provider reports its median run; every run is listed under Run record.',
   pending: 'No numbers yet · measured after the eval',
-  lock: 'test-set lock sha256',
-  runs: 'runs per provider',
+  lock: 'test-split sha256 (committed in de_v1.lock)',
+  runs: 'test runs of the headline provider',
   headline: 'headline provider',
 };
 
@@ -17,7 +17,7 @@ export const noRun = {
 
 export type MeasureKind = 'rate' | 'score';
 
-/** Rows of the forest table, keyed like the metric keys in results/latest.json (definitions: plan 10.5). */
+/** Rows of the forest table, keyed like the metric keys in results/latest.json (definitions: eval/PREREGISTRATION.md). */
 export const measures: { key: string; label: string; kind: MeasureKind; headline?: boolean }[] = [
   { key: 'mrr_at_10', label: 'Quote-level MRR@10', kind: 'score', headline: true },
   { key: 'correctly_cited', label: 'Answers correctly cited', kind: 'rate', headline: true },
@@ -43,23 +43,23 @@ export const providersColumns = [
 ] as const;
 
 export const forestCaption =
-  'Each row carries its value for the local and the cloud provider, and the local 95% interval drawn to scale on a 0 to 1 axis. Dashed whiskers mark intervals that do not exist yet.';
+  "Each row carries its value for the local and the cloud provider, and the headline provider's 95% interval drawn to scale on a 0 to 1 axis. A dashed whisker marks a missing interval.";
 
 export const sections = {
   headline: 'Headline measures',
   all: 'Every measure, both providers',
   types: 'By question type',
-  typesIntro: 'The same measure split by the kind of question (plan 10.1). Refusals are never reported as one number: by code, evidence, model and verification.',
+  typesIntro: 'The same measures split by the kind of question. Refusal accuracy is split as well: U1 questions are refused by code, U2 and U3 by grade or by the model.',
   slice: 'The redistributable slice',
   sliceIntro:
-    'Items whose gold passages are all in redistributable documents, scored on a separate index built from the public mirror. Anyone with the mirror can re-run this slice; the all-100 run stays the headline.',
+    'Items whose gold passages all lie in redistributable documents, to be scored on an index built from the public mirror alone, so that anyone with the mirror can check them. The run over all 100 documents stays the headline.',
   run: 'Run record',
-  runIntro: 'Models, digests, dates and the run ids behind every number above.',
+  runIntro: 'Models, digests, dates and the run ids behind every number above, and the dev-split tuning that fixed the settings.',
   prereg: 'Pre-registration',
-  preregIntro: 'The metrics, thresholds and the test set were fixed in writing before any tuning. The test set is a hash commitment in git; the questions are published at the freeze.',
+  preregIntro: 'The metrics, thresholds and the test set were fixed in writing before any tuning. The test set is a hash commitment in git; the published copies in eval/testset/de_v1_public/ cut excerpts from fetch-only PDFs to their first words.',
 };
 
-/** Question types of the test set (plan 10.1), in table order. */
+/** Question types of the test set (eval/LABELLING.md), in table order. */
 export const questionTypes = [
   { key: 'A1', label: 'A1 exact anchor' },
   { key: 'A2', label: 'A2 meaning' },
@@ -80,12 +80,25 @@ export const typeMeasures = [
 
 export const sliceMeasures = ['mrr_at_10', 'correctly_cited', 'refusal_accuracy'] as const;
 
-/** Links to the frozen pre-registration (they resolve once the freeze tag is pushed). */
+/** Links to the frozen pre-registration at the freeze tag. */
 export const preregLinks = [
   { label: 'PREREGISTRATION.md (metric definitions, thresholds)', href: 'https://github.com/MarcoAyman/Footnote.ai/blob/testset-de_v1-frozen/eval/PREREGISTRATION.md' },
   { label: 'de_v1.lock (test-set hash commitment)', href: 'https://github.com/MarcoAyman/Footnote.ai/blob/testset-de_v1-frozen/eval/testset/de_v1.lock' },
   { label: 'LABELLING.md (how items were written and checked)', href: 'https://github.com/MarcoAyman/Footnote.ai/blob/testset-de_v1-frozen/eval/LABELLING.md' },
 ];
-export const preregNote = 'The links point at the annotated tag testset-de_v1-frozen, which is pushed at the freeze; before that they do not resolve.';
+export const preregNote = 'The links point at the annotated tag testset-de_v1-frozen, the commit that froze the test set before tuning. Later amendments are recorded in section 8 of the current PREREGISTRATION.md.';
 
-export const targetsNote = 'Targets from the demo page, reported whether met or not: Recall@5 at least 0.85, exact citation at least 95%, refusal accuracy at least 90%, false refusals at most 5%.';
+export const targetsNote = 'Pre-registered targets, reported whether met or not: Recall@5 at least 0.85, exact citation at least 95%, refusal accuracy at least 90%, false refusals at most 5%.';
+
+/** Said under the headline cards for a provider with no value in results/latest.json. */
+export const noProviderRun = (label: string) => `${label}: no test-split run is recorded, so its cells show "—".`;
+
+/** Said under the slice table when no run on the redistributable slice is recorded. */
+export const noSliceRun = 'No run on the redistributable slice is recorded: the slice index and its eval run are not built yet, so this table shows "—".';
+
+/** Titles of the run-record tables (results/providers.json, repro.json, dev_arms.json). */
+export const tables = {
+  providers: 'Providers, models and digests',
+  repro: 'Every test run (the median run is the headline)',
+  devArms: 'Retrieval grid on the dev split (tuning only, never a headline)',
+};

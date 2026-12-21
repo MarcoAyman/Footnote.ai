@@ -6,7 +6,16 @@ import type { Source } from '../../api/source';
 import { axeViolations } from '../../test/axe';
 import ProofView from './ProofView';
 
-const empty = { placeholder: true, run_id: null, created_at: null, rows: [] };
+const empty = { placeholder: true, run_id: null, created_at: null, columns: [], rows: [], notes: [] };
+/** SYNTHETIC table rows: the column order comes from `columns`, notes are shown under the table. */
+const syntheticTable = {
+  placeholder: false,
+  run_id: 'SYNTHETIC-RUN',
+  created_at: null,
+  columns: ['run_id', 'provider', 'correctly_cited'],
+  rows: [{ correctly_cited: '5 of 8', provider: 'Cloud (NVIDIA API)', run_id: 'SYNTHETIC-RUN' }],
+  notes: ['SYNTHETIC note: Local has no run.'],
+};
 /** SYNTHETIC values to exercise rendering. They are not results and exist only in this test. */
 const synthetic = {
   placeholder: false,
@@ -20,8 +29,8 @@ const synthetic = {
   ],
 };
 
-function mount(latest: unknown) {
-  const source = { mode: 'snapshot', resultsLatest: async () => latest, resultsTable: async () => empty } as unknown as Source;
+function mount(latest: unknown, table: unknown = empty) {
+  const source = { mode: 'snapshot', resultsLatest: async () => latest, resultsTable: async () => table } as unknown as Source;
   return render(
     <ThemeProvider>
       <SourceProvider source={source}>
@@ -51,6 +60,18 @@ describe('ProofView', () => {
     expect(container.textContent).toContain('SYNTHETIC-RUN');
     expect(container.textContent).toContain('100.0%');
     expect(screen.queryByText('No recorded run yet')).toBeNull();
+    expect(screen.getByText('No run on the redistributable slice is recorded: the slice index and its eval run are not built yet, so this table shows "—".')).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('a provider without values is named as unmeasured; tables keep the exported column order and notes', async () => {
+    const cloudOnly = { ...synthetic, metrics: [{ key: 'correctly_cited', by_provider: { nvidia: { value: 0.75, n: 8 } } }] };
+    const { container } = mount(cloudOnly, syntheticTable);
+    expect(await screen.findByText('Local: no test-split run is recorded, so its cells show "—".')).toBeTruthy();
+    const table = await screen.findByRole('region', { name: 'Every test run (the median run is the headline) table' });
+    expect(Array.from(table.querySelectorAll('th')).map((t) => t.textContent)).toEqual(['run id', 'provider', 'correctly cited']);
+    expect(within(table).getByText('5 of 8')).toBeTruthy();
+    expect(screen.getAllByText('SYNTHETIC note: Local has no run.')).toHaveLength(3);
     expect(await axeViolations(container)).toEqual([]);
   });
 });

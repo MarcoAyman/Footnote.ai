@@ -4,6 +4,8 @@ import {
   headlineCards,
   measures,
   noRun,
+  noProviderRun,
+  noSliceRun,
   preregLinks,
   preregNote,
   proofHead,
@@ -11,6 +13,7 @@ import {
   questionTypes,
   sections,
   sliceMeasures,
+  tables,
   targetsNote,
   typeMeasures,
 } from '../../content/proof';
@@ -65,10 +68,11 @@ function HeadlineCard({ latest, mkey }: { latest: ResultsLatest | null; mkey: st
   );
 }
 
-/** Rows of a results table (providers, repro): columns come from the rows themselves, so P6 can add fields freely. */
+/** Rows of a results table (providers, repro, dev grid) in the exported column order, then the file's notes. */
 function RowsTable({ title, res, empty }: { title: string; res: { status: string; data?: ResultsTable; error?: { code: string } }; empty: string }) {
   const rows = res.data?.rows ?? [];
-  const cols = rows.length ? Object.keys(rows[0] ?? {}) : [];
+  const cols = res.data?.columns?.length ? res.data.columns : rows.length ? Object.keys(rows[0] ?? {}) : [];
+  const notes = res.data?.notes ?? [];
   return (
     <div className="rows">
       <h3 className="t-label">{title}</h3>
@@ -102,21 +106,33 @@ function RowsTable({ title, res, empty }: { title: string; res: { status: string
           </table>
         </div>
       )}
+      {res.status !== 'loading' &&
+        notes.map((n) => (
+          <p className="proof__note" key={n}>
+            {n}
+          </p>
+        ))}
     </div>
   );
 }
+
+/** What a table shows when its file does not load: nothing, never a number. */
+const NO_TABLE: ResultsTable = { placeholder: true, columns: [], rows: [], notes: [] };
 
 /** Proof (route `/proof`): headline measures, both providers, per type, the redistributable slice, run record, links. */
 export default function ProofView() {
   useTitle('Proof');
   const source = useSource();
   const res = useResource('latest', (s) => source.resultsLatest(s));
-  const providers = useResource('results-providers', (s) => source.resultsTable('providers', s).catch(() => ({ rows: [], placeholder: true }) as ResultsTable));
-  const repro = useResource('results-repro', (s) => source.resultsTable('repro', s).catch(() => ({ rows: [], placeholder: true }) as ResultsTable));
+  const providers = useResource('results-providers', (s) => source.resultsTable('providers', s).catch((): ResultsTable => NO_TABLE));
+  const repro = useResource('results-repro', (s) => source.resultsTable('repro', s).catch((): ResultsTable => NO_TABLE));
+  const devArms = useResource('results-dev-arms', (s) => source.resultsTable('dev_arms', s).catch((): ResultsTable => NO_TABLE));
   const latest = res.status === 'ready' ? res.data : null;
   const missing = res.status === 'error' && res.error.code === 'snapshot_missing';
   const measured = latest !== null && !latest.placeholder;
   const shown = res.status === 'ready' || missing;
+  const unmeasured = measured ? providersColumns.filter((p) => !latest.metrics.some((m) => m.by_provider[p.key])) : [];
+  const sliceMeasured = sliceMeasures.some((k) => providersColumns.some((p) => cell(latest, sliceKey(k), p.key)));
 
   return (
     <div className="wrap proof">
@@ -162,6 +178,11 @@ export default function ProofView() {
                 <HeadlineCard key={k} latest={latest} mkey={k} />
               ))}
             </ul>
+            {unmeasured.map((p) => (
+              <p className="proof__note" key={p.key}>
+                {noProviderRun(p.label)}
+              </p>
+            ))}
             <p className="proof__note">{targetsNote}</p>
           </section>
 
@@ -248,6 +269,7 @@ export default function ProofView() {
               {sections.slice}
             </h2>
             <p className="proof__note">{sections.sliceIntro}</p>
+            {measured && !sliceMeasured && <p className="proof__note">{noSliceRun}</p>}
             <div className="table-scroll" role="region" aria-label={`${sections.slice} table`} tabIndex={0}>
               <table className="plain">
                 <thead>
@@ -290,12 +312,13 @@ export default function ProofView() {
                 <dd>{latest?.run_id ?? '—'}</dd>
               </div>
               <div>
-                <dt>exported</dt>
+                <dt>recorded</dt>
                 <dd>{latest?.created_at ?? '—'}</dd>
               </div>
             </dl>
-            <RowsTable title="Providers, models and digests" res={providers} empty={noRun.short} />
-            <RowsTable title="Repeat runs (three per provider, spread shown)" res={repro} empty={noRun.short} />
+            <RowsTable title={tables.providers} res={providers} empty={noRun.short} />
+            <RowsTable title={tables.repro} res={repro} empty={noRun.short} />
+            <RowsTable title={tables.devArms} res={devArms} empty={noRun.short} />
           </section>
         </>
       )}

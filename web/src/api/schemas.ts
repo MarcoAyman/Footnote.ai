@@ -418,8 +418,15 @@ export const ResultsLatest = z.extend(SnapshotMeta, {
   metrics: def(z.array(MetricRow), []),
 });
 
-/** results/providers.json, results/repro.json, results/dev_arms.json: rows until P6 fixes columns. */
-export const ResultsTable = z.extend(SnapshotMeta, { rows: def(z.array(Obj), []) });
+/**
+ * results/providers.json, results/repro.json, results/dev_arms.json (written by `make export`): flat rows, the
+ * column order (canonical JSON sorts row keys) and notes that say in words what is not recorded.
+ */
+export const ResultsTable = z.extend(SnapshotMeta, {
+  columns: def(z.array(z.string()), []),
+  rows: def(z.array(Obj), []),
+  notes: def(z.array(z.string()), []),
+});
 
 /** providers.json (the snapshot's provider panel). */
 export const SnapshotProviders = z.extend(SnapshotMeta, { providers: def(z.array(ProviderStatus), []) });

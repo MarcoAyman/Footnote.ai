@@ -1,6 +1,1 @@
-{
-  "placeholder": true,
-  "run_id": null,
-  "created_at": null,
-  "rows": []
-}
+{"columns":["run_id","provider","recorded","headline","status","mrr_at_10","correctly_cited","refusal_accuracy","false_refusals","refusals_by_reason"],"created_at":"2026-12-21T20:18:23.671Z","notes":["Local (Ollama): no test-split run is recorded, so its cells show \"—\"."],"placeholder":false,"provider":"nvidia","rows":[{"correctly_cited":"69 of 112","false_refusals":"26 of 112","headline":"yes (median)","mrr_at_10":"0.658 (0.585–0.731)","provider":"Cloud (NVIDIA API)","recorded":"2026-12-21T20:18:23.671Z","refusal_accuracy":"27 of 28","refusals_by_reason":"code 10, grade 6, model 11, verify 0","run_id":"20261221-195949_eval-test_f68abb35","status":"valid"},{"correctly_cited":"67 of 112","false_refusals":"28 of 112","headline":"no","mrr_at_10":"0.658 (0.585–0.731)","provider":"Cloud (NVIDIA API)","recorded":"2026-12-21T20:37:01.063Z","refusal_accuracy":"28 of 28","refusals_by_reason":"code 10, grade 6, model 12, verify 0","run_id":"20261221-201824_eval-test_a72f3f30","status":"valid"},{"correctly_cited":"69 of 112","false_refusals":"26 of 112","headline":"no","mrr_at_10":"0.658 (0.585–0.731)","provider":"Cloud (NVIDIA API)","recorded":"2026-12-21T21:01:27.357Z","refusal_accuracy":"28 of 28","refusals_by_reason":"code 10, grade 6, model 12, verify 0","run_id":"20261221-203701_eval-test_ee7ca339","status":"valid"}],"run_id":"20261221-195949_eval-test_f68abb35"}

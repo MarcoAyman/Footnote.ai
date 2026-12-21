@@ -4,7 +4,7 @@ import type { MeasureKind } from '../../content/proof';
 export type Value = { value: number; ci_low?: number | null; ci_high?: number | null; n?: number | null } | null | undefined;
 
 /**
- * Key convention for results/latest.json `metrics[].key` (proposal for the P6 exporter):
+ * Key convention for results/latest.json `metrics[].key` (written by `make export`, `src/footnote/export.py`):
  *   `<metric>`                      overall (e.g. `mrr_at_10`)
  *   `type.<A1..U3>.<metric>`        per question type
  *   `slice.redistributable.<metric>` the redistributable slice

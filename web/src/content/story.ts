@@ -308,8 +308,8 @@ export const whysSection = {
   local: 'Local',
   cloud: 'Cloud',
   pending: 'Values read “—” until the evaluation has run and its results are exported. None are typed in by hand.',
-  runs: 'runs per provider',
-  lock: 'test-set lock',
+  runs: 'test runs of the headline provider',
+  lock: 'test-split sha256',
 };
 
 export const whys: Why[] = [
