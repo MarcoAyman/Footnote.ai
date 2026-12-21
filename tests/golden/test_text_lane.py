@@ -30,7 +30,6 @@ def test_a01_running_header_removed_and_printed_page_read(golden):
     assert doc.page_map.printed(178) == "178" and n.printed_pages[1] == "1"
 
 
-@pytest.mark.skip(reason="P2-B: unskip when tree + chunk land")
 def test_a01_573c_abs1_on_pdf_page_178(golden):
     ch = golden(str(A01), "chunk")[5]
     c = leaf(ch.chunks, section="573c", para="1")
@@ -41,13 +40,11 @@ def test_a01_573c_abs1_on_pdf_page_178(golden):
     assert parent.level == "parent" and parent.anchors.section == "573c" and parent.tokens <= 900
 
 
-@pytest.mark.skip(reason="P2-B: unskip when tree + chunk land")
 def test_a01_573c_abs4_present(golden):
     c = leaf(golden(str(A01), "chunk")[5].chunks, section="573c", para="4")
     assert c.page_start == 178 and c.text.startswith(A01_573C_ABS4)
 
 
-@pytest.mark.skip(reason="P2-B: unskip when tree + chunk land")
 def test_a01_editorial_note_is_flagged_not_anchored(golden):
     chunks = golden(str(A01), "chunk")[5].chunks
     ed = [
@@ -59,7 +56,6 @@ def test_a01_editorial_note_is_flagged_not_anchored(golden):
     assert all("+++" not in c.text for c in chunks if c.anchors.section == "573c" and c.anchors.para == "4")
 
 
-@pytest.mark.skip(reason="P2-B: unskip when chunk lands")
 def test_a01_chunk_invariants(golden, settings):
     arts = golden(str(A01), "chunk")
     text, ch = arts[4].doc.text, arts[5]
@@ -70,7 +66,6 @@ def test_a01_chunk_invariants(golden, settings):
     assert [c.ordinal for c in ch.chunks] == list(range(len(ch.chunks)))
 
 
-@pytest.mark.skip(reason="P2-B: unskip when metadata + probe land")
 def test_a01_metadata_and_probe(golden, settings):
     md = golden(str(A01), "metadata")[6]
     assert (md.meta.law_abbr, md.meta.family, md.meta.language, md.meta.pages) == (
@@ -86,7 +81,6 @@ def test_a01_metadata_and_probe(golden, settings):
     assert "BGB" not in c.ref_laws  # held, not cited
 
 
-@pytest.mark.skip(reason="P2-B: unskip when tree + chunk land")
 def test_lease_4_abs1_on_page_2(golden):
     arts = golden(str(LEASE), "metadata")
     c = leaf(arts[6].chunks, section="4", para="1")
