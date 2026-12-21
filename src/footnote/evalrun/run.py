@@ -281,6 +281,8 @@ def cli_eval_run(args: argparse.Namespace) -> int:
             print(line)
         if split == "dev" and not retrieval_only:
             write_dev_run(rec, doc, s)
+        if split == "test" and not retrieval_only:
+            print(f"written: {write_test_run(rec, doc, s)}")
         return 0 if status == "ok" else 1
     except GpuBusy:
         print("eval run refused: the GPU lock is held by another run", file=sys.stderr)
@@ -312,15 +314,29 @@ def cli_eval_run(args: argparse.Namespace) -> int:
 
 def write_dev_run(rec: RunRecord, doc: dict[str, Any], settings: Settings) -> None:
     """docs/results/dev_run.json: numbers of the last full dev run (ids and numbers only)."""
+    write_json(settings.resolve(DEV_RUN), result_document(rec, doc, "dev"))
+
+
+def write_test_run(rec: RunRecord, doc: dict[str, Any], settings: Settings) -> Path:
+    """docs/results/test_<provider>_<run id>.json: one file per test run, so all runs and their spread are
+    published (PREREGISTRATION 5). Ids and numbers only."""
+    out = result_document(rec, doc, "test")
+    path = settings.resolve(Path("docs/results") / f"test_{out['provider']}_{rec.run_id}.json")
+    write_json(path, out)
+    return path
+
+
+def result_document(rec: RunRecord, doc: dict[str, Any], split: str) -> dict[str, Any]:
+    """The published numbers of one full run (ids and numbers only, no item text)."""
     from footnote.evalrun import export
 
     setup = json.loads((rec.dir / "stage0-setup" / "setup.json").read_text(encoding="utf-8"))
-    out = {
+    return {
         "placeholder": False,
         "run_id": rec.run_id,
         "created_at": _now(),
         "provider": setup["provider"],
-        "split": "dev",
+        "split": split,
         "lock_sha256": setup["lock_sha256"],
         "pins": setup["pins"],
         "retrieval": setup["retrieval"],
@@ -332,9 +348,13 @@ def write_dev_run(rec: RunRecord, doc: dict[str, Any], settings: Settings) -> No
         "invalid": doc["invalid"],
         "refusals_by_reason": doc["metrics"].get("refusals_by_reason"),
         "judge_run": doc["metrics"].get("judge_run"),
-        "metrics": export.run_keys(rec.dir / scoring.METRICS_DIR),
+        "metrics": {
+            k: v
+            for k, v in export.run_keys(rec.dir / scoring.METRICS_DIR).items()
+            # no judge ran: the judged keys would read as a 0 score, so they are left out
+            if doc["metrics"].get("judge_run") or not k.startswith("answer_correctness")
+        },
     }
-    write_json(settings.resolve(DEV_RUN), out)
 
 
 # --- footnote eval tune -----------------------------------------------------------------------------

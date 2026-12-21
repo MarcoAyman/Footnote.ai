@@ -124,3 +124,22 @@ affected numbers, and the README links it:
 Not deviations: fixes recorded in `eval/errata_de_v1.md` (they never edit the split files and are reported as a
 separate errata-adjusted number), and bug fixes to `eval/tools/` that leave every output on the frozen set
 byte-identical (shown by a rescore of a stored run).
+
+## 8. Amendment, 2026-12-21 (written before any test run)
+
+These are deviations under section 7. Each is logged in `docs/eval.md` and linked from the README.
+
+1. **Headline provider: NVIDIA API** (`nvidia/nemotron-3.5-super-vl-120b-a12b`) instead of local Ollama. Reason:
+   time. Three local test runs need about 15 GPU hours, and the local answer prompt has not passed the tuning rule
+   yet (see 2). The local test runs follow later. If they need any setting change, that is a new freeze tag and a
+   new deviation. The section 5 rule is unchanged otherwise: three pinned runs, the headline is the median
+   correctly-cited run, all three runs are published.
+2. **Answer prompt change after the retrieval grid.** The prompt is not a section 6 setting. The original prompt
+   refused 46 of 48 answerable dev items on NVIDIA, with the gold quote in context for 44. Three rewrites were run on
+   dev. A rewrite was adopted only if the paired bootstrap 95% CI of Δ correctly-cited on dev excluded 0 in its
+   favour, the fabricated rate was not worse and refusal accuracy was not worse (the 6.4 rule, applied to the
+   headline answer metric). Candidate 1 passed on NVIDIA (0.0 → 0.521, CI 0.375 to 0.667) and was adopted as the
+   smallest passing change. On local, candidates 1 and 2 raised correctly cited but the fabricated rate also rose,
+   so they did not pass; local stays open.
+3. **Judged answer correctness: not run.** The eval runner has no judge stage yet. The secondary judged metric is
+   reported as not run, not as a score.

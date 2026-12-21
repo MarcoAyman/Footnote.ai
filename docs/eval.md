@@ -109,3 +109,14 @@ NVIDIA, `nvidia/nemotron-3.5-super-vl-120b-a12b` (`make eval SPLIT=dev PROVIDER=
   pin the prompt bytes. Commits from a parallel session landed on the branch between runs; they touch only comments,
   docstrings, tests, README and web files. NVIDIA runs C1 and C3 show `git_dirty` because of that session's
   uncommitted files, none under `config/` or `src/`.
+
+## 2026-12-21: deviations before the test runs (PREREGISTRATION section 8)
+
+- **Headline provider changed to NVIDIA** (`config/settings.yaml` `eval.headline_provider`). Local test runs come
+  later; any setting change they need gets a new freeze tag.
+- **Answer prompt candidate 1 adopted** on NVIDIA dev (correctly cited 0.0 → 0.521, paired CI 0.375 to 0.667;
+  fabricated 0.333 → 0.095; refusal accuracy 1.0 → 1.0). The prompt is outside the section 6 settings, so this is
+  logged as a deviation. It did not pass the rule on local (fabricated rate rose).
+- **Judged answer correctness not run:** no judge stage in the runner; the README shows no judged number.
+- Affected numbers: every test-split number in the README comes from runs made after these changes.
+

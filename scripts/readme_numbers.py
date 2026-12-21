@@ -237,7 +237,7 @@ def test_table(cfg: dict[str, Any]) -> list[str]:
     )
     out += [head, "|---|" + "---:|" * len(provs)]
     rows = list(ROWS)
-    if any(metric(c["metrics"], JUDGED[0]) for c in cols.values()):
+    if any((c.get("doc") or {}).get("judge_run") and metric(c["metrics"], JUDGED[0]) for c in cols.values()):
         rows.append(JUDGED)
     for key, label, kind in rows:
         cells = [fmt(metric(cols[p]["metrics"], key) if p in cols else None, kind) for p in provs]

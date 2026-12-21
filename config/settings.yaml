@@ -229,7 +229,7 @@ eval:
   model_walk: false         # eval never walks the model list (7.3); frozen
   concurrency: 1            # eval calls run sequentially (7.3); frozen
   max_failed_share: 0.05    # > 5% failed items -> run invalid (7.3); frozen
-  headline_provider: ollama # pre-registered headline provider (0.2 #9, D16); frozen
+  headline_provider: nvidia # deviation 2026-12-21: NVIDIA first, local later (PREREGISTRATION 8.1)
   cloud_answerer: nvidia/nemotron-3.5-super-vl-120b-a12b  # pinned cloud answerer (7.4); frozen
   judge_candidates:         # first whose family differs from answerer and drafter (7.4); frozen
     - nvidia/nemotron-3.5-super-vl-120b-a12b
