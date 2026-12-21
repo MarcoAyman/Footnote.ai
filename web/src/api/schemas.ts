@@ -214,6 +214,8 @@ export const QuoteBox = z.object({
   y: Score,
   w: Score,
   h: Score,
+  /** 1-based PDF page the box is on (a quote across a page break has boxes on each page). */
+  page: nullish(PageNo),
 });
 
 /** How exact the boxes are: word boxes, line boxes, a block, or the whole page as a fallback. */
