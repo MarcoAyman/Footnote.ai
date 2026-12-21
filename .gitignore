@@ -17,7 +17,7 @@ eval/private/
 eval/testset/de_v1/
 
 # --- run outputs ---
-runs/
+/runs/
 !docs/results/example_run/
 !docs/results/example_run/**
 
