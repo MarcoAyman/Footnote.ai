@@ -1,0 +1,55 @@
+{
+  "name": "footnote-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Footnote.ai console: story, workspace (glass box), proof, architecture and corpus views",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCKS=on vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "budget": "node scripts/check-budget.mjs",
+    "contract": "vitest run src/api/contract.test.ts",
+    "check": "playwright test -c playwright.config.ts",
+    "check:live": "playwright test -c playwright.live.config.ts",
+    "shots": "FN_SHOTS=1 playwright test -c playwright.config.ts e2e/screens.spec.ts"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/source-serif-4": "5.3.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "7.18.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "axe-core": "4.14.1",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "jsdom": "31.3.0",
+    "msw": "2.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}
