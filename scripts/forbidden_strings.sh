@@ -33,7 +33,15 @@ grep -v '^[[:space:]]*$' "$PATTERNS_FILE" > "$clean"
 [ -s "$clean" ] || { echo "forbidden-strings: pattern list is empty; failing closed" >&2; exit 1; }
 
 fail=0
-files=$(git ls-files -z | xargs -0 -r grep -HnIiF -f "$clean" 2>/dev/null | cut -d: -f1,2)
+# Generated from public official indexes: matched on whole words only, because
+# a short private name can sit inside a long German compound in a law title.
+WHOLE_WORD_FILES="config/lexicon.yaml"
+files=$(git ls-files -z | grep -zvxF -e "$WHOLE_WORD_FILES" | xargs -0 -r grep -HnIiF -f "$clean" 2>/dev/null | cut -d: -f1,2)
+for f in $WHOLE_WORD_FILES; do
+  [ -f "$f" ] || continue
+  hit=$(grep -HnIiwF -f "$clean" "$f" 2>/dev/null | cut -d: -f1,2)
+  files=$(printf '%s\n%s' "$files" "$hit" | sed '/^$/d')
+done
 if [ -n "$files" ]; then
   echo "forbidden-strings: hits in files:" >&2
   echo "$files" >&2

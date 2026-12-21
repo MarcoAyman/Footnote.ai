@@ -17,6 +17,11 @@ CORPUS = ROOT / "data" / "corpus"
 CACHE = CORPUS / ".licence_cache"
 WINDOW = 12
 TOKEN = re.compile(r"[^\W_]+|§")
+# Files built only from official public-domain sources (amtliche Werke, § 5 UrhG).
+# A law's official title can also appear in a fetch-only document that cites it.
+PUBLIC_SOURCE_FILES = {
+    "config/lexicon.yaml": "law titles from the public gesetze-im-internet index",
+}
 
 
 def words(text: str) -> list[str]:
@@ -105,6 +110,9 @@ def main() -> int:
     for rel in filter(None, tracked):
         path = ROOT / rel
         if not path.is_file():
+            continue
+        if rel in PUBLIC_SOURCE_FILES:
+            print(f"licence-scan: skip {rel} ({PUBLIC_SOURCE_FILES[rel]})")
             continue
         lines = file_text_lines(path)
         if lines is None:
