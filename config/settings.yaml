@@ -80,7 +80,7 @@ providers:
     base_url: http://127.0.0.1:11434/v1   # OpenAI-compatible chat endpoint (4.1); frozen
     native_url: http://127.0.0.1:11434    # /api/tags, /api/show, /api/ps, /api/embed (7.2, I7); frozen
     chat_model: qwen3.5:9b-16k            # local answerer and note model (7.4, D13); frozen
-    chat_model_digest: null               # digest of the created tag; written after `make models` (7.2); frozen once set
+    chat_model_digest: "c0f0f1ed77488cf39e2f38b0d87f9e6570e774156ba1edef1258fc58f165b623"               # digest of the created tag; written after `make models` (7.2); frozen once set
     base_model: qwen3.5:9b                # FROM line of the Modelfile (7.1); frozen
     base_model_digest: 56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90  # pinned base (7.1); frozen
     modelfile: config/ollama/qwen3.5-9b-16k.Modelfile  # built by `make models` (7.1); frozen
