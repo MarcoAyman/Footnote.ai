@@ -44,7 +44,7 @@ describe('router', () => {
   it('shows the placeholder-snapshot banner and dashes, never a number', async () => {
     renderAt('/proof');
     expect(await screen.findByText(/Placeholder snapshot/)).toBeTruthy();
-    const table = await screen.findByRole('table');
+    const table = await screen.findByRole('table', { name: /Each row carries/ });
     const values = within(table).getAllByRole('cell').map((c) => c.textContent?.trim()).filter(Boolean);
     expect(values.length).toBeGreaterThan(0);
     expect(values.every((v) => v === '—')).toBe(true);
