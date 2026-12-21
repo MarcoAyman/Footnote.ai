@@ -1,0 +1,632 @@
+{
+ "subject": "ingest",
+ "subject_id": "61293dd1-858e-47f3-a4e2-aea4c72e9f78",
+ "stages": [
+  {
+   "index": 1,
+   "name": "triage",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:18.312Z",
+   "ms": 28,
+   "input": {
+    "bytes": 4481,
+    "fingerprint": "4662eee97a1fa6af670b9af452d28fe36f3387b3a9b52613413f74b40dd01472",
+    "pages": 4
+   },
+   "output": {
+    "chars": 2456,
+    "fingerprint": "04e07090ddf7cc4fe6bfb120d57e14b3b7c817f6d374d510c80500ba7b68d0fb",
+    "lanes": {
+     "text": 4
+    },
+    "pages": 4
+   },
+   "notes": [],
+   "detail": {
+    "lanes": {
+     "text": 4
+    },
+    "pages": [
+     {
+      "chars": 833,
+      "columns": 1,
+      "height": 792.0,
+      "image_cover": 0.0,
+      "lane": "text",
+      "page": 1,
+      "printable": 1.0,
+      "rotation": 0,
+      "table_guess": false,
+      "width": 612.0,
+      "wordlike": 1.0
+     },
+     {
+      "chars": 716,
+      "columns": 1,
+      "height": 792.0,
+      "image_cover": 0.0,
+      "lane": "text",
+      "page": 2,
+      "printable": 1.0,
+      "rotation": 0,
+      "table_guess": false,
+      "width": 612.0,
+      "wordlike": 1.0
+     },
+     {
+      "chars": 612,
+      "columns": 1,
+      "height": 792.0,
+      "image_cover": 0.0,
+      "lane": "text",
+      "page": 3,
+      "printable": 1.0,
+      "rotation": 0,
+      "table_guess": false,
+      "width": 612.0,
+      "wordlike": 1.0
+     },
+     {
+      "chars": 295,
+      "columns": 1,
+      "height": 792.0,
+      "image_cover": 0.0,
+      "lane": "text",
+      "page": 4,
+      "printable": 1.0,
+      "rotation": 0,
+      "table_guess": false,
+      "width": 612.0,
+      "wordlike": 0.9429
+     }
+    ]
+   }
+  },
+  {
+   "index": 2,
+   "name": "convert",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:18.346Z",
+   "ms": 1377,
+   "input": {
+    "fingerprint": "fa91941764016b71a4dec5b510da6383b4d7c4ff6ecca5fbecfe09d994455c69",
+    "lanes": {
+     "text": 4
+    },
+    "pages": 4
+   },
+   "output": {
+    "chars": 2829,
+    "elements": 52,
+    "empty_pages": 0,
+    "fallbacks": 0,
+    "fingerprint": "cd91363a4a1edc33bc45188b91f60e789a2e57ff3c4dde43e0519b2b5e5076ce",
+    "lane_pages": {
+     "text": 4
+    },
+    "lane_seconds": {
+     "text": 0.032
+    }
+   },
+   "notes": [],
+   "detail": {
+    "docling": {},
+    "empty_pages": [],
+    "fallbacks": [],
+    "lane_pages": {
+     "text": 4
+    },
+    "lane_seconds": {
+     "text": 0.032
+    }
+   }
+  },
+  {
+   "index": 3,
+   "name": "normalise",
+   "status": "warn",
+   "started_at": "2026-12-21T15:16:19.732Z",
+   "ms": 5,
+   "input": {
+    "chars": 2829,
+    "elements": 52,
+    "fingerprint": "85722322dbcf161fcc6f5c3f25b0b7b3a20694805ba3a22e46831928609e0ff6"
+   },
+   "output": {
+    "chars": 2371,
+    "edits": 10,
+    "elements": 44,
+    "fingerprint": "b3f6446052c65f0b73d8622ea98aea182dbcfbe668794de553829aaff8fddea8",
+    "printed_pages": 4
+   },
+   "notes": [
+    "normalise_change_share:blanks"
+   ],
+   "detail": {
+    "change_share": {
+     "blanks": 0.021209,
+     "dehyphenate": 0.0,
+     "furniture": 0.144221,
+     "ligatures": 0.0,
+     "nb_hyphen": 0.0,
+     "nfc": 0.0,
+     "soft_hyphen": 0.0,
+     "spaces": 0.0,
+     "superscript": 0.0
+    },
+    "over_limit": [
+     "blanks"
+    ],
+    "printed_pages_read": 4,
+    "samples": {
+     "blanks": [
+      [
+       "______________________________",
+       "[___]"
+      ],
+      [
+       "______________________________",
+       "[___]"
+      ]
+     ],
+     "furniture": [
+      [
+       "SYNTHETISCHES BEISPIEL - keine echten Personen",
+       ""
+      ],
+      [
+       "SYNTHETISCHES BEISPIEL - keine echten Personen - Seite 1",
+       ""
+      ],
+      [
+       "SYNTHETISCHES BEISPIEL - keine echten Personen",
+       ""
+      ]
+     ]
+    },
+    "steps": {
+     "blanks": 2,
+     "dehyphenate": 0,
+     "furniture": 8,
+     "ligatures": 0,
+     "nb_hyphen": 0,
+     "nfc": 0,
+     "printed_page": 4,
+     "soft_hyphen": 0,
+     "spaces": 0,
+     "superscript": 0
+    }
+   }
+  },
+  {
+   "index": 4,
+   "name": "tree",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:19.747Z",
+   "ms": 5,
+   "input": {
+    "elements": 44,
+    "fingerprint": "7cf9e7853f35b033bb5d689aa1892b4b8e7bba7112c021b9acc0e181305f98da",
+    "pages": 4
+   },
+   "output": {
+    "chars": 2414,
+    "fingerprint": "bf9d671c3ebd917bfb568fd48ab08a63558d32723dda2720ecd71b38945da2f4",
+    "nodes": 32,
+    "numbered": true,
+    "sections": 0
+   },
+   "notes": [],
+   "detail": {
+    "depth": 2,
+    "family": "F9",
+    "namespaces": [
+     "main"
+    ],
+    "node_counts": {
+     "block": 2,
+     "clause": 27,
+     "document": 1,
+     "heading": 1,
+     "preamble": 1
+    },
+    "numbered": true,
+    "outline": [
+     {
+      "idx": 0,
+      "kind": "document",
+      "label": "",
+      "page": 1
+     },
+     {
+      "idx": 1,
+      "kind": "preamble",
+      "label": "Preamble",
+      "page": 1
+     },
+     {
+      "idx": 2,
+      "kind": "block",
+      "label": "",
+      "page": 1
+     },
+     {
+      "idx": 3,
+      "kind": "clause",
+      "label": "§ 1",
+      "page": 1
+     },
+     {
+      "idx": 4,
+      "kind": "clause",
+      "label": "(1)",
+      "page": 1
+     },
+     {
+      "idx": 5,
+      "kind": "clause",
+      "label": "(2)",
+      "page": 1
+     },
+     {
+      "idx": 6,
+      "kind": "clause",
+      "label": "§ 2",
+      "page": 1
+     },
+     {
+      "idx": 7,
+      "kind": "clause",
+      "label": "(1)",
+      "page": 1
+     },
+     {
+      "idx": 8,
+      "kind": "clause",
+      "label": "(2)",
+      "page": 1
+     },
+     {
+      "idx": 9,
+      "kind": "clause",
+      "label": "§ 3",
+      "page": 1
+     },
+     {
+      "idx": 10,
+      "kind": "clause",
+      "label": "(1)",
+      "page": 1
+     },
+     {
+      "idx": 11,
+      "kind": "clause",
+      "label": "(2)",
+      "page": 1
+     },
+     {
+      "idx": 12,
+      "kind": "clause",
+      "label": "§ 4",
+      "page": 2
+     },
+     {
+      "idx": 13,
+      "kind": "clause",
+      "label": "§ 4 Abs. 1:",
+      "page": 2
+     },
+     {
+      "idx": 14,
+      "kind": "clause",
+      "label": "§ 4 Abs. 2:",
+      "page": 2
+     },
+     {
+      "idx": 15,
+      "kind": "clause",
+      "label": "§ 4 Abs. 3:",
+      "page": 2
+     },
+     {
+      "idx": 16,
+      "kind": "clause",
+      "label": "§ 5",
+      "page": 2
+     },
+     {
+      "idx": 17,
+      "kind": "clause",
+      "label": "§ 5 Abs. 1:",
+      "page": 2
+     },
+     {
+      "idx": 18,
+      "kind": "clause",
+      "label": "§ 5 Abs. 2:",
+      "page": 2
+     },
+     {
+      "idx": 19,
+      "kind": "clause",
+      "label": "§ 6",
+      "page": 2
+     },
+     {
+      "idx": 20,
+      "kind": "clause",
+      "label": "§ 6 Abs. 1:",
+      "page": 2
+     },
+     {
+      "idx": 21,
+      "kind": "clause",
+      "label": "§ 7",
+      "page": 3
+     },
+     {
+      "idx": 22,
+      "kind": "clause",
+      "label": "§ 7 Abs. 1:",
+      "page": 3
+     },
+     {
+      "idx": 23,
+      "kind": "clause",
+      "label": "§ 7 Abs. 2:",
+      "page": 3
+     },
+     {
+      "idx": 24,
+      "kind": "clause",
+      "label": "§ 8",
+      "page": 3
+     },
+     {
+      "idx": 25,
+      "kind": "clause",
+      "label": "§ 8 Abs. 1:",
+      "page": 3
+     },
+     {
+      "idx": 26,
+      "kind": "clause",
+      "label": "§ 8 Abs. 2:",
+      "page": 3
+     },
+     {
+      "idx": 27,
+      "kind": "clause",
+      "label": "§ 9",
+      "page": 3
+     },
+     {
+      "idx": 28,
+      "kind": "clause",
+      "label": "§ 9 Abs. 1:",
+      "page": 3
+     },
+     {
+      "idx": 29,
+      "kind": "clause",
+      "label": "§ 9 Abs. 2:",
+      "page": 3
+     },
+     {
+      "idx": 30,
+      "kind": "heading",
+      "label": "Unterschriften",
+      "page": 4
+     },
+     {
+      "idx": 31,
+      "kind": "block",
+      "label": "",
+      "page": 4
+     }
+    ]
+   }
+  },
+  {
+   "index": 5,
+   "name": "chunk",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:19.761Z",
+   "ms": 312,
+   "input": {
+    "fingerprint": "0e417142fceb9194d63d586130374407ee1eb22e5807096bb7f974579f51f78a",
+    "nodes": 32
+   },
+   "output": {
+    "fingerprint": "0ef319dc103ff5c594e5200c02a8cd3cc37eddf5e0f711bf6ebf95998167c39b",
+    "gap_share": 0.0,
+    "kinds": {
+     "clause": 18,
+     "prose": 2
+    },
+    "leaves": 20,
+    "parents": 11
+   },
+   "notes": [],
+   "detail": {
+    "chunker": "generic",
+    "coverage": {
+     "body_chars": 1787,
+     "covered_chars": 1787,
+     "excluded": {
+      "labels": 263,
+      "toc": 0
+     },
+     "gap_share": 0.0,
+     "gaps": []
+    },
+    "leaves": 20,
+    "parent_tokens_max": 93,
+    "parents": 11,
+    "samples": [
+     {
+      "anchors": {
+       "label": null,
+       "law": null,
+       "para": null,
+       "rn": null,
+       "section": null,
+       "sentence": null
+      },
+      "ordinal": 1,
+      "pages": [
+       1,
+       1
+      ],
+      "preview": "WOHNRAUMMIETVERTRAG\nzwischen Erika Musterfrau, Beispielweg 1, 00000 Musterstadt (Vermieterin)\nund Max Mueller, Beispielw"
+     },
+     {
+      "anchors": {
+       "label": "§ 5 Abs. 1",
+       "law": null,
+       "para": "1",
+       "rn": null,
+       "section": "5",
+       "sentence": null
+      },
+      "ordinal": 16,
+      "pages": [
+       2,
+       2
+      ],
+      "preview": "Der Mieter leistet eine Kaution von drei Monatsmieten (Grundmiete), das sind 2.460,00 EUR. Die\nKaution kann in drei glei"
+     },
+     {
+      "anchors": {
+       "label": null,
+       "law": null,
+       "para": null,
+       "rn": null,
+       "section": null,
+       "sentence": null
+      },
+      "ordinal": 30,
+      "pages": [
+       4,
+       4
+      ],
+      "preview": "Unterschriften\nMusterstadt, den 15.12.2026\n[___]\n[___]\nErika Musterfrau (Vermieterin)\nMax Mueller (Mieter)\nAlle Namen, A"
+     }
+    ],
+    "tokens": {
+     "max": 65,
+     "median": 26,
+     "p95": 65
+    }
+   }
+  },
+  {
+   "index": 6,
+   "name": "metadata",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:20.081Z",
+   "ms": 893,
+   "input": {
+    "fingerprint": "0c4dc535a2d3a03ada31d4b5288807047337e293612f0517eae5f75cc7287b33",
+    "leaves": 20,
+    "nodes": 32
+   },
+   "output": {
+    "fingerprint": "cccfaf2588b46ddeff37834242762ef72906dfef1f70c110926d0679ef6154e3",
+    "locator_share": 1.0,
+    "probe_share": 1.0,
+    "ref_laws": 1,
+    "sections": 0
+   },
+   "notes": [],
+   "detail": {
+    "meta": {
+     "case_no": null,
+     "court": null,
+     "decided_on": null,
+     "doc_kind": "contract",
+     "family": "F9",
+     "language": "de",
+     "law_abbr": null,
+     "pages": 4,
+     "stand": null,
+     "title": null
+    },
+    "probe": {
+     "applies": false,
+     "locator_misses": [],
+     "locator_ok": 20,
+     "locator_share": 1.0,
+     "locator_total": 20,
+     "misses": [],
+     "sections_found": 0,
+     "sections_total": 0,
+     "share": 1.0
+    },
+    "ref_laws": {
+     "BGB": 1
+    }
+   }
+  },
+  {
+   "index": 7,
+   "name": "embed",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:21.009Z",
+   "ms": 181,
+   "input": {
+    "fingerprint": "6d4aea2f64b79ec3e5e84e486ad9d4628586e2cc91e9abf3b28b9a78659585b2",
+    "leaves": 20
+   },
+   "output": {
+    "batches": 1,
+    "count": 20,
+    "fingerprint": "44d4b284fe1374a19065681a005973a7e351e116f5832c81b3313924f2483c12"
+   },
+   "notes": [],
+   "detail": {
+    "batches": 1,
+    "count": 20,
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "max_input_tokens": 65,
+    "model": "qwen3-embedding:0.6b",
+    "norm_max": 1.0,
+    "norm_min": 0.999999,
+    "seconds": 0.182
+   }
+  },
+  {
+   "index": 8,
+   "name": "store",
+   "status": "ok",
+   "started_at": "2026-12-21T15:16:21.197Z",
+   "ms": 19,
+   "input": {
+    "fingerprint": "0ad37bbf5217752c9627cc22120392d161c5d3007c7fef7abf35210677eabe27",
+    "scope": "session",
+    "searchable": true
+   },
+   "output": {
+    "fingerprint": "8b779a32262bbf4c67c24acc520318cb5f3a68e033eeddf94bb761e6ae4da3b4",
+    "leaves": 20,
+    "pages": 4,
+    "parents": 11,
+    "searchable": true
+   },
+   "notes": [],
+   "detail": {
+    "document_id": "61293dd1-858e-47f3-a4e2-aea4c72e9f78",
+    "fingerprint": "6a1e30546f8a292dc2f9f13d6dd72a286e1bbe2715114137fdc71a1b88b8a3dd",
+    "leaves": 20,
+    "pages": 4,
+    "parents": 11,
+    "searchable": true,
+    "status": "ready",
+    "unsearchable_reason": null,
+    "warnings": {
+     "normalise_change_share": 1
+    }
+   }
+  }
+ ]
+}
