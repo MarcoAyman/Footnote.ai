@@ -98,8 +98,17 @@ def test_table_rows_from_cells():
         cell("Miete", 50, 114, 90, 124),
         cell("ausserhalb", 50, 400, 90, 410),
     ]
-    text = dl._table_rows((40.0, 95.0, 300.0, 130.0), cells, 842.0)
-    assert text == "Kopf | Wert\nMiete | 12,50 €"
+    [(kind, _box, text)] = dl._table_pieces((40.0, 95.0, 300.0, 130.0), cells, 842.0)
+    assert kind is m.ElementKind.TABLE and text == "Kopf | Wert\nMiete | 12,50 €"
+
+    left = [cell(f"linke Spalte Zeile {i} mit Text", 50, 100 + 12 * i, 250, 110 + 12 * i) for i in range(6)]
+    right = [
+        cell(f"rechte Spalte Zeile {i} mit Text", 270, 100 + 12 * i, 480, 110 + 12 * i) for i in range(6)
+    ]
+    pieces = dl._table_pieces((40.0, 95.0, 490.0, 200.0), left + right, 842.0)
+    assert [k for k, _, _ in pieces] == [m.ElementKind.TEXT, m.ElementKind.TEXT]
+    assert pieces[0][2].startswith("linke Spalte Zeile 0 mit Text linke Spalte Zeile 1")
+    assert pieces[1][2].endswith("rechte Spalte Zeile 5 mit Text")
 
 
 def test_unloadable_runtime_counts_as_unavailable(tmp_path, monkeypatch):

@@ -22,6 +22,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import importlib.util
+import itertools
 import json
 import re
 from io import BytesIO
@@ -203,26 +204,80 @@ def _table_text(item, doc) -> str:
     return "\n".join(rows)
 
 
-def _table_rows(bbox, cells, height: float) -> str:
-    """Table text from the page cells inside the table box: rows by vertical overlap, cells left to right, "a | b"
-    per row (5.1 F6 atomic row records). Used instead of TableFormer, which costs 10-30 s per table page on CPU and
-    drops cells it cannot place in its grid."""
-    boxes = []
+Box4 = tuple[float, float, float, float]
+GUTTER_PT = 6.0  # narrowest empty vertical strip between two text columns inside a "table"
+PROSE_WORDS = 4  # median words per row piece at or above which a column is running text, not table cells
+
+
+def _cell_boxes(bbox, cells, height: float) -> list[tuple[Box4, str]]:
+    out = []
     for c in cells:
         text = " ".join((c.text or "").split())
-        if not text:
-            continue
-        box = _tl(c.rect.to_bounding_box(), height)
-        if _inside(box, bbox):
-            boxes.append((box, text))
-    rows: list[list[tuple[tuple[float, float, float, float], str]]] = []
+        if text:
+            box = _tl(c.rect.to_bounding_box(), height)
+            if _inside(box, bbox):
+                out.append((box, text))
+    return out
+
+
+def _rows(boxes: list[tuple[Box4, str]]) -> list[list[tuple[Box4, str]]]:
+    """Cells grouped into rows by vertical overlap, top to bottom; each row left to right."""
+    rows: list[list[tuple[Box4, str]]] = []
     for box, text in sorted(boxes, key=lambda b: (b[0][1], b[0][0])):
         mid = (box[1] + box[3]) / 2
         if rows and rows[-1][0][0][1] <= mid <= max(b[3] for b, _ in rows[-1]):
             rows[-1].append((box, text))
         else:
             rows.append([(box, text)])
-    return "\n".join(" | ".join(t for _, t in sorted(r, key=lambda b: b[0][0])) for r in rows)
+    return [sorted(r, key=lambda b: b[0][0]) for r in rows]
+
+
+def _gutters(boxes: list[tuple[Box4, str]], bbox: Box4) -> list[float]:
+    """x positions of empty vertical strips (>= GUTTER_PT) in the middle 60% of the box."""
+    x0, x1 = bbox[0], bbox[2]
+    span = sorted((b[0], b[2]) for b, _ in boxes)
+    cuts, reach = [], None
+    for a, b in span:
+        if reach is not None and a - reach >= GUTTER_PT:
+            mid = (a + reach) / 2
+            if x0 + 0.2 * (x1 - x0) <= mid <= x0 + 0.8 * (x1 - x0):
+                cuts.append(round(mid, 2))
+        reach = b if reach is None else max(reach, b)
+    return cuts
+
+
+def _table_pieces(bbox: Box4, cells, height: float) -> list[tuple[ElementKind, Box4, str]]:
+    """Table text from the page cells inside the table box, used instead of TableFormer (10-30 s per table page on
+    CPU, and it drops cells it cannot place in its grid): rows by vertical overlap, "a | b" per row (5.1 F6).
+
+    Docling's layout model sometimes calls two columns of running text a table; when every column split by a gutter
+    reads as prose (median >= PROSE_WORDS words per row piece), each column becomes a TEXT element instead, so the
+    columns are not interleaved row by row."""
+    boxes = _cell_boxes(bbox, cells, height)
+    if not boxes:
+        return []
+    cuts = _gutters(boxes, bbox)
+    if cuts:
+        edges = [bbox[0] - 1, *cuts, bbox[2] + 1]
+        cols = [
+            [bx for bx in boxes if lo <= (bx[0][0] + bx[0][2]) / 2 < hi]
+            for lo, hi in itertools.pairwise(edges)
+        ]
+        words = [sorted(sum(len(t.split()) for _, t in r) for r in _rows(c)) for c in cols]
+        if all(w and w[len(w) // 2] >= PROSE_WORDS for w in words):
+            out = []
+            for c in cols:
+                rows = _rows(c)
+                box = (
+                    min(b[0] for b, _ in c),
+                    min(b[1] for b, _ in c),
+                    max(b[2] for b, _ in c),
+                    max(b[3] for b, _ in c),
+                )
+                out.append((ElementKind.TEXT, box, " ".join(" ".join(t for _, t in r) for r in rows)))
+            return out
+    text = "\n".join(" | ".join(t for _, t in r) for r in _rows(boxes))
+    return [(ElementKind.TABLE, bbox, text)]
 
 
 def _cells_by_page(res) -> dict[int, tuple[float, list]]:
@@ -265,19 +320,22 @@ def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, lis
         if page not in out:
             continue
         bbox = _tl(item.prov[0].bbox, height_of(page))
+        kind = _KIND.get(label, ElementKind.TEXT)
         if isinstance(item, TableItem):
             text = _table_text(item, doc)
-            if not text:
-                text = _table_rows(bbox, cells.get(page, (0.0, []))[1], height_of(page))
-                tables.setdefault(page, []).append(bbox)
-        else:
-            text = " ".join((getattr(item, "text", "") or "").split())
-        if text:
-            items.append((page, label, bbox, text, isinstance(item, TableItem)))
-    for page, label, bbox, text, is_table in items:
-        if not is_table and any(_inside(bbox, t, tol=0.0) for t in tables.get(page, [])):
+            if text:
+                items.append((page, kind, bbox, text, True))
+                continue
+            tables.setdefault(page, []).append(bbox)
+            for k, b, t in _table_pieces(bbox, cells.get(page, (0.0, []))[1], height_of(page)):
+                items.append((page, k, b, t, True))
             continue
-        kind = _KIND.get(label, ElementKind.TEXT)
+        text = " ".join((getattr(item, "text", "") or "").split())
+        if text:
+            items.append((page, kind, bbox, text, False))
+    for page, kind, bbox, text, from_table in items:
+        if not from_table and any(_inside(bbox, t, tol=0.0) for t in tables.get(page, [])):
+            continue
         out[page].append(
             Element(
                 page=page,
