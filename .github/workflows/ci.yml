@@ -20,6 +20,7 @@ jobs:
       - name: Install poppler
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: make lint
+      - run: make tokenizer
       - run: make test
 
   integration:
@@ -51,7 +52,11 @@ jobs:
             echo "POSTGRES_DB=footnote"
             echo "FOOTNOTE_MASTER_KEY=$(python3 -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')"
           } > .env
-      - run: make test-integration
+      - run: make tokenizer
+      - name: Integration tests (fail, never skip, when Postgres is missing)
+        env:
+          FOOTNOTE_REQUIRE_PG: "1"
+        run: make test-integration
 
   web:
     runs-on: ubuntu-latest
