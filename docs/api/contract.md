@@ -10,7 +10,9 @@ shapes for each endpoint are fixed in the phase marked in the table. `docs/api/o
 - JSON, UTF-8, `snake_case` keys. Timestamps are ISO 8601 UTC with milliseconds and a `Z` suffix.
 - Ids: session, document and turn ids are UUID strings. A chunk id is `<doc8>:<ordinal5>` (first 8 hex chars of
   the document id, then the zero-padded ordinal), e.g. `3fa85f64:00012`.
-- Long work (a turn) answers `202` and is polled: `GET /turns/{tid}` until its status is final.
+- Long work (a turn) answers `202` and is polled: `GET /turns/{tid}` until its status is final (`answered`, `partial`,
+  `refused` or `failed`). While `running`, `stage` names the stage in progress and `stages` holds those finished.
+  Turns of one session run strictly in `seq` order.
 - Every response carries `X-Request-Id` (a 32-char hex id, also inside error bodies).
 
 ## Error envelope
@@ -76,4 +78,5 @@ On disk a run is `runs/<YYYYMMDD-HHMMSS>_<kind>_<8hex>/stageN-<name>/{manifest.j
 | `GET /sessions/{sid}/memory` | shape fixed at P4 |
 | `POST /ask` (stateless, synchronous, library only) | shape fixed at P4 |
 
-Recorded response bodies for contract tests live in `tests/contract/__recorded__/` (filled at P4 and P5).
+Recorded real bodies for the contract check live in `web/src/api/__recorded__/` (`paths.recorded_dir`), one file per
+exchange, written by the P4 integration job and parsed by `make contract-check`; naming and shape in the README there.
