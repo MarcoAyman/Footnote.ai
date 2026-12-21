@@ -1,0 +1,43 @@
+# Per-family tree and chunker rules (plan 5.1), read by src/footnote/ingest/{tree,chunk}.py.
+# Frozen at P2 values: changing a rule changes chunks, so it is a structural change under plan 10.4
+# (and the owning stage's STAGE_VERSION must be bumped).
+#
+# tree:      statute | guidance | decision | contract | generic (the parser that builds the I4 tree)
+# sections:  heading styles a statute-like tree accepts:
+#            paragraph = "§ n Title", section_en = "Section n" + title line, article = "Artikel n" + title line,
+#            abschnitt = "15.2. Title" (UStAE-style numbered Abschnitt)
+# recitals:  EU acts: "(n)" before the first article become RN nodes (Erwägungsgrund n)
+# The chunker itself comes from model.FAMILY_CHUNKER (F1-F4 law, the rest generic).
+
+families:
+  F1: {tree: statute, sections: [paragraph, section_en]}           # GII statutes, DE + EN translations
+  F2: {tree: statute, sections: [article], recitals: true}         # EU OJ acts, BGBl amending acts
+  F3: {tree: decision}                                             # Leitsatz / Tenor / Tatbestand / Gründe + Rn.
+  F4: {tree: guidance, sections: [abschnitt]}                      # UStAE Abschnitte, BMF Rz./Tz./Rn.
+  F5: {tree: generic}
+  F6: {tree: generic}
+  F7: {tree: generic}
+  F8: {tree: generic}
+  F9: {tree: contract}                                             # § n / n. / I. clauses, (n) sub-clauses
+  F10: {tree: contract}
+  F11: {tree: generic}
+  F12: {tree: generic}
+
+# Held-law abbreviations the PDF itself does not print (library doc keys). Everything else comes from the
+# page-1 block ("Title" / "ABBR" / "Ausfertigungsdatum") or the "(ABBR)" in the manifest title.
+law_overrides:
+  A17: KI-VO
+  A18: MwStSystRL
+
+# Families whose documents hold a law (anchors.law, trail head). Others keep anchors.law empty.
+law_families: [F1, F2, F4]
+
+# Display prefixes for anchor labels by heading style.
+labels:
+  section_de: "§"
+  section_en: "Section"
+  article: "Art."
+  abschnitt: "Abschn."
+
+# Trail entries (the embedding header) keep division titles up to this many characters.
+trail_title_chars: 60
