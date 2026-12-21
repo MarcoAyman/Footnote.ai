@@ -23,7 +23,7 @@ import numpy as np
 import pypdfium2 as pdfium
 import pypdfium2.raw as R
 
-from footnote.ingest.lanes.pdfium_pages import PageGlyphs, Row, page_glyphs, rows
+from footnote.ingest.lanes.pdfium_pages import PageGlyphs, Row, page_box, page_glyphs, rows
 from footnote.ingest.model import (
     DocContext,
     IngestError,
@@ -75,7 +75,7 @@ def _wordlike(page_rows: list[Row]) -> float:
 
 
 def _image_cover(page: pdfium.PdfPage, chars: int, text_min: int) -> float:
-    left, bottom, right, top = page.get_cropbox()
+    left, bottom, right, top = page_box(page)
     w, h = max(right - left, 1.0), max(top - bottom, 1.0)
     grid = np.zeros((GRID, GRID), dtype=bool)
     paths: list[tuple[float, float, float, float]] = []

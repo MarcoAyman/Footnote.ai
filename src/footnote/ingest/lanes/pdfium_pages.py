@@ -91,6 +91,18 @@ def _font_info(font: ctypes.c_void_p) -> tuple[str, bool]:
     return name, bold
 
 
+def page_box(page: pdfium.PdfPage) -> tuple[float, float, float, float]:
+    """Crop box (left, bottom, right, top) in user space. A page with neither CropBox nor MediaBox makes
+    pypdfium2 report US Letter (612x792) while pdfium renders it at its real size, so then use the rendered size."""
+    box = page.get_cropbox(fallback_ok=False) or page.get_mediabox(fallback_ok=False)
+    if box is not None:
+        return box
+    w, h = page.get_size()
+    if int(page.get_rotation()) % 360 in (90, 270):
+        w, h = h, w
+    return 0.0, 0.0, w, h
+
+
 def _transform(rotation: int, width0: float, height0: float):
     """User space (bottom-left origin, crop box at 0,0) -> rotation-normalised top-left origin."""
     if rotation == 90:
@@ -107,7 +119,7 @@ def page_glyphs(pdf: pdfium.PdfDocument, page_no: int) -> PageGlyphs:
     page = pdf[page_no - 1]
     try:
         rotation = int(page.get_rotation()) % 360
-        left, bottom, right, top = page.get_cropbox()
+        left, bottom, right, top = page_box(page)
         width0, height0 = right - left, top - bottom
         width, height = (height0, width0) if rotation in (90, 270) else (width0, height0)
         tf = _transform(rotation, width0, height0)

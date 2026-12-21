@@ -32,6 +32,13 @@ def _store_pages(conn, keys, tree) -> object:
     return row
 
 
+def documents_pages_meta(conn, did, keys):
+    from footnote.api.routes import pages as P
+
+    p = P.documents.get_page(conn, did, 2, keys=keys)
+    return type("M", (), {"width": p.width or P.DEFAULT_SIZE[0], "height": p.height or P.DEFAULT_SIZE[1]})
+
+
 def _passage(row, chunk) -> Passage:
     cid = f"{row.id.hex[:8]}:{chunk.ordinal:05d}"
     return Passage(
@@ -88,6 +95,21 @@ def test_lease_quote_verified_with_word_boxes(db_settings, keys, lease_stages):
         for b in per_page[2]:
             assert 0 <= b.x <= 1 and 0 <= b.y <= 1 and 0 < b.w <= 1 and 0 < b.h <= 1
             assert b.x + b.w <= 1 and b.y + b.h <= 1
+        # regression: the lease has no MediaBox/CropBox, so the page size must be the real A4 (not Letter 612x792)
+        sp2 = doc.page_map.spans[1]
+        assert abs(sp2.width - 595) <= 1 and abs(sp2.height - 842) <= 1
+        meta = documents_pages_meta(conn, row.id, keys)
+        assert abs(meta.width - 595) <= 1 and abs(meta.height - 842) <= 1
+        import pypdfium2 as pdfium
+
+        page = pdfium.PdfDocument(LEASE.read_bytes())[1]
+        tp = page.get_textpage()
+        first = quote.split()[0]
+        idx, _n = tp.search(first).get_next()
+        _l, bot, _r, top = tp.get_charbox(idx)  # first hit on page 2: pdf points, bottom-left origin
+        y_top, y_bot = 842 - top, 842 - bot
+        b0 = per_page[2][0]
+        assert y_top - 3 <= b0.y * 842 <= y_bot + 3, (b0.y * 842, y_top, y_bot)
         checked, boxes = V.attach_boxes(conn, checks, [p], keys=keys)
         assert checked[0].box_precision == "word" and checked[0].boxes == lines
         _text, _unbacked, renumber = R.render_answer(sentences, checked, language="de", prompts={})
