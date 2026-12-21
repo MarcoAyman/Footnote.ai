@@ -24,7 +24,7 @@ from psycopg.types.json import Jsonb
 from footnote.crypto.cipher import hmac_hex
 from footnote.crypto.keys import KeyManager
 from footnote.db.repos import sessions
-from footnote.db.repos._codec import seal, unseal
+from footnote.db.repos._codec import seal, seal_json, unseal, unseal_json
 from footnote.db.repos._codes import check_code, check_code_keys
 from footnote.types import DocumentScope, DocumentStatus, library_document_id, new_random_id
 
@@ -80,6 +80,8 @@ class PageIn:
     kind: str | None = None
     width: float | None = None
     height: float | None = None
+    boxes: list[tuple[int, int, float, float, float, float]] | None = None
+    # (start, end, x0, y0, x1, y1): page-local offsets into `text`, PDF points, top-left origin (P12)
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,7 @@ class PageRow:
     width: float | None
     height: float | None
     text: str | None
+    boxes: list[tuple[int, int, float, float, float, float]] | None = None
 
 
 def case_no_hmac(dek: bytes, case_no: str) -> str:
@@ -273,6 +276,7 @@ def set_status(
 
 
 _META_CLEAR = (
+    "language",
     "family",
     "doc_kind",
     "law_abbr",
@@ -377,13 +381,14 @@ def insert_pages(
             p.width,
             p.height,
             seal(dek, "pages", "text_enc", (document_id, p.page), p.text),
+            seal_json(dek, "pages", "boxes_enc", (document_id, p.page), p.boxes),
         )
         for p in pages
     ]
     with conn.cursor() as cur:
         cur.executemany(
-            "INSERT INTO pages (document_id, page, printed_page, lane, kind, width, height, text_enc) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            "INSERT INTO pages (document_id, page, printed_page, lane, kind, width, height, text_enc, boxes_enc) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
             params,
         )
     return len(params)
@@ -403,6 +408,8 @@ def get_page(
     )
     if r is None:
         return None
+    dek = keys.dek(r["key_id"])
+    raw_boxes = unseal_json(dek, "pages", "boxes_enc", (document_id, page), r.get("boxes_enc"))
     return PageRow(
         document_id=r["document_id"],
         page=r["page"],
@@ -411,5 +418,61 @@ def get_page(
         kind=r["kind"],
         width=r["width"],
         height=r["height"],
-        text=unseal(keys.dek(r["key_id"]), "pages", "text_enc", (document_id, page), r["text_enc"]),
+        text=unseal(dek, "pages", "text_enc", (document_id, page), r["text_enc"]),
+        boxes=None if raw_boxes is None else [tuple(b) for b in raw_boxes],
     )
+
+
+# --- P2 additions: library replace, failures, uploads -----------------------------------------------
+
+
+def delete_library(conn: psycopg.Connection, did: uuid.UUID) -> bool:
+    """Delete a library document (pages, chunks and session attachments cascade). False if there was none."""
+    cur = conn.execute("DELETE FROM documents WHERE id = %s AND scope = 'library'", (did,))
+    return cur.rowcount > 0
+
+
+def attached_sessions(conn: psycopg.Connection, did: uuid.UUID) -> list[tuple[uuid.UUID, datetime]]:
+    """(session id, attached_at) of every session this library document is attached to."""
+    return [
+        (r[0], r[1])
+        for r in conn.execute(
+            "SELECT session_id, attached_at FROM session_documents WHERE document_id = %s ORDER BY session_id",
+            (did,),
+        )
+    ]
+
+
+def restore_attachments(
+    conn: psycopg.Connection, did: uuid.UUID, rows: Iterable[tuple[uuid.UUID, datetime]]
+) -> int:
+    """Re-attach a re-ingested library document to the sessions that had it (ids survive: uuid5 of the file)."""
+    n = 0
+    for sid, at in rows:
+        n += conn.execute(
+            "INSERT INTO session_documents (session_id, document_id, attached_at) VALUES (%s, %s, %s) "
+            "ON CONFLICT DO NOTHING",
+            (sid, did, at),
+        ).rowcount
+    return n
+
+
+def list_failed(conn: psycopg.Connection, *, keys: KeyManager) -> list[DocumentRow]:
+    rows = (
+        conn.cursor(row_factory=dict_row)
+        .execute(
+            f"SELECT {_COLS} FROM documents d WHERE d.status = 'failed' AND {_VISIBLE} "
+            "ORDER BY d.created_at, d.id"
+        )
+        .fetchall()
+    )
+    return [_row(keys, r) for r in rows]
+
+
+def delete_upload(conn: psycopg.Connection, sid: uuid.UUID, did: uuid.UUID) -> bool:
+    """Delete one upload of the session (pages, chunks and jobs cascade; its ingest traces are removed here)."""
+    conn.execute(
+        "DELETE FROM traces WHERE subject = 'ingest' AND subject_id = %s AND session_id = %s", (did, sid)
+    )
+    cur = conn.execute("DELETE FROM documents WHERE id = %s AND session_id = %s", (did, sid))
+    return cur.rowcount > 0
