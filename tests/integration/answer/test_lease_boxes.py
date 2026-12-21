@@ -93,6 +93,13 @@ def test_lease_quote_verified_with_word_boxes(db_settings, keys, lease_stages):
         _text, _unbacked, renumber = R.render_answer(sentences, checked, language="de", prompts={})
         [cite] = R.citations(checked, renumber, [p], boxes=boxes, top_score=None)
         assert cite.box_precision == "word" and cite.boxes == per_page[2] and cite.page == 2
+        assert all(b.page == 2 for b in cite.boxes)
+        # a quote across the page break gets boxes on both pages, each tagged with its page
+        s1, s2 = doc.page_map.spans[0], doc.page_map.spans[1]
+        cross = checks[0].model_copy(update={"char_start": s1.char_end - 20, "char_end": s2.char_start + 20})
+        [crossed], cross_boxes = V.attach_boxes(conn, [cross], [p], keys=keys)
+        pages = [b.page for b in cross_boxes[1]]
+        assert crossed.box_precision == "word" and pages == sorted(pages) and set(pages) == {1, 2}
         assert V.normalise(cite.quote)[0] == V.normalise(quote)[0]
         conn.rollback()
         conn.execute("DELETE FROM documents WHERE id = %s", (row.id,))

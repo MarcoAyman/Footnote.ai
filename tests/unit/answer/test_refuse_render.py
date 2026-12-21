@@ -136,40 +136,55 @@ def test_refusal_answer(raw):
 
 def test_citations_from_checks(passage):
     text = "Die Kaution beträgt drei\nMonatsmieten.\fSeite zwei hat den Rest des Satzes."
-    p = passage("S1", text, char_start=1000, page_start=3, ordinal=12, leaf_ids=["11111111:00013"])
+    p = passage(
+        "S1",
+        text,
+        char_start=1000,
+        page_start=3,
+        ordinal=12,
+        leaf_ids=["11111111:00013"],
+        score=0.5,
+        anchor_section="12",
+    )
     p2 = passage(
         "S2", "Zweiter Block mit genug Worten hier.", ordinal=40, anchor_label=None, printed_page="7"
     )
+    across = 1000 + text.index("Monatsmieten")
     checks = [
         check(1, char_start=1000, char_end=1000 + text.index(".") + 1),
         check(2, QueryCode.TOO_SHORT),
         check(3, source="S2", chunk_id=p2.chunk_id, page=1, page_end=1, char_start=0, char_end=13),
-        check(4, char_start=1000 + text.index("Seite"), char_end=1000 + len(text), page=4, page_end=4),
+        check(4, char_start=across, char_end=1000 + len(text), page=3, page_end=4, box_precision="line"),
     ]
-    box = QuoteBox(x=0.1, y=0.2, w=0.3, h=0.05)
+    b3, b4 = QuoteBox(x=0.1, y=0.2, w=0.3, h=0.05, page=3), QuoteBox(x=0.1, y=0.1, w=0.5, h=0.05, page=4)
+    b1 = QuoteBox(x=0.2, y=0.2, w=0.2, h=0.05, page=1)
     renumber = {3: 1, 1: 2, 4: 3}
-    cites = R.citations(
-        checks,
-        renumber,
-        [p, p2],
-        boxes={1: ({3: [box], 4: [box, box]}, "word"), 3: [box]},
+    cites = R.citations(checks, renumber, [p, p2], boxes={1: [b3], 3: [b1], 4: [b3, b4]}, top_score=0.04)
+    assert [c.n for c in cites] == [1, 2, 3]
+    c1, c2, c3 = cites
+    assert (
+        c1.chunk_id == p2.chunk_id and c1.anchor == "S. 7" and c1.boxes == [b1] and c1.box_precision == "word"
+    )
+    assert c1.score is None and c1.section is None and c1.quote == "Zweiter Block"
+    assert c2.quote == "Die Kaution beträgt drei Monatsmieten." and c2.boxes == [b3]
+    assert c2.anchor == "§ 12 Abs. 1" and c2.section == "12" and c2.score == 0.5  # Passage fields
+    assert (c2.page, c2.printed_page) == (3, "1") and c2.verified
+    assert (
+        (c3.page, c3.page_end) == (3, 4)
+        and [b.page for b in c3.boxes] == [3, 4]
+        and c3.box_precision == "line"
+    )
+    # overrides win over the Passage fields; a check without boxes gets none and precision `page`
+    [o] = R.citations(
+        checks[:1],
+        {1: 1},
+        [p],
+        boxes={},
         top_score=0.04,
         scores={"11111111:00013": 0.03},
         sections={p.chunk_id: "4"},
     )
-    assert [c.n for c in cites] == [1, 2, 3]
-    c1, c2, c3 = cites
-    assert (
-        c1.chunk_id == p2.chunk_id
-        and c1.anchor == "S. 7"
-        and c1.boxes == [box]
-        and c1.box_precision == "word"
-    )
-    assert c1.score is None and c1.quote == "Zweiter Block"
-    assert c2.quote == "Die Kaution beträgt drei Monatsmieten." and c2.boxes == [box]
-    assert c2.anchor == "§ 12 Abs. 1" and c2.section == "4" and c2.score == pytest.approx(0.75)
-    assert (c2.page, c2.printed_page) == (3, "1") and c2.verified
-    assert c3.page == 4 and c3.printed_page is None and c3.boxes == [] and c3.box_precision == "page"
+    assert o.score == pytest.approx(0.75) and o.section == "4" and o.boxes == [] and o.box_precision == "page"
 
 
 def test_history_answer_never_contains_a_quote(passage):

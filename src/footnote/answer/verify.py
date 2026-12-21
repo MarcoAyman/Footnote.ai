@@ -165,17 +165,20 @@ def page_of(starts: Sequence[int], offset: int) -> int:
     return lo + 1
 
 
-_WHOLE_PAGE = QuoteBox(x=0.0, y=0.0, w=1.0, h=1.0)
-
-
 def _clamp(v: float) -> float:
     return min(1.0, max(0.0, v))
 
 
-def _fraction(x0: float, y0: float, x1: float, y1: float, width: float, height: float) -> QuoteBox:
+def _fraction(
+    x0: float, y0: float, x1: float, y1: float, width: float, height: float, page: int | None = None
+) -> QuoteBox:
     x, y = _clamp(x0 / width), _clamp(y0 / height)
     return QuoteBox(
-        x=x, y=y, w=min(_clamp((x1 - x0) / width), 1.0 - x), h=min(_clamp((y1 - y0) / height), 1.0 - y)
+        x=x,
+        y=y,
+        w=min(_clamp((x1 - x0) / width), 1.0 - x),
+        h=min(_clamp((y1 - y0) / height), 1.0 - y),
+        page=page,
     )
 
 
@@ -225,10 +228,10 @@ def quote_boxes(
         hi = char_end - starts[page - 1]
         words = [b[2:] for b in (row.boxes or []) if b[0] < hi and b[1] > lo] if row is not None else []
         if row is None or not words or not row.width or not row.height:
-            out[page] = [_WHOLE_PAGE]
+            out[page] = [QuoteBox(x=0.0, y=0.0, w=1.0, h=1.0, page=page)]
             precision = "page"
             continue
-        out[page] = [_fraction(*line, row.width, row.height) for line in merge_lines(words)]
+        out[page] = [_fraction(*line, row.width, row.height, page) for line in merge_lines(words)]
     return out, precision
 
 
@@ -343,21 +346,18 @@ def verify(
 
 def attach_boxes(
     conn: Any, checks: Sequence[CitationCheck], passages: Sequence[Passage], *, keys: Any
-) -> tuple[list[CitationCheck], dict[int, tuple[dict[int, list[QuoteBox]], BoxPrecision]]]:
-    """Boxes for every surviving check -> (checks with `boxes` count + `box_precision`, boxes by check n) — the
-    second value is what `render.citations(boxes=...)` takes."""
+) -> tuple[list[CitationCheck], dict[int, list[QuoteBox]]]:
+    """Boxes for every surviving check -> (checks with `boxes` count + `box_precision`, boxes by check n). The
+    boxes cover every page the quote crosses, page order, each with its `page`; the second value is what
+    `render.citations(boxes=...)` takes."""
     docs = {p.label: p.document_id for p in passages}
     out: list[CitationCheck] = []
-    boxes: dict[int, tuple[dict[int, list[QuoteBox]], BoxPrecision]] = {}
+    boxes: dict[int, list[QuoteBox]] = {}
     for ch in checks:
         if ch.code is not None or ch.char_start is None or ch.char_end is None:
             out.append(ch)
             continue
         per_page, precision = quote_boxes(conn, docs[ch.source], ch.char_start, ch.char_end, keys=keys)
-        boxes[ch.n] = (per_page, precision)
-        out.append(
-            ch.model_copy(
-                update={"box_precision": precision, "boxes": sum(len(b) for b in per_page.values())}
-            )
-        )
+        boxes[ch.n] = [b for page in sorted(per_page) for b in per_page[page]]
+        out.append(ch.model_copy(update={"box_precision": precision, "boxes": len(boxes[ch.n])}))
     return out, boxes

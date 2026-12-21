@@ -267,6 +267,8 @@ class Passage(_M):
     file: str
     tokens: int
     fused_rank: int
+    score: float | None = None  # fused RRF score of the block's first leaf / the top fused score (0..1)
+    anchor_section: str | None = None  # chunks.anchor_section of the block chunk
 
 
 class SkippedBlock(_M):
@@ -308,6 +310,7 @@ class QuoteBox(_M):
     y: float = Field(ge=0, le=1)
     w: float = Field(ge=0, le=1)
     h: float = Field(ge=0, le=1)
+    page: int | None = Field(default=None, ge=1)  # 1-based PDF page the box is on
 
 
 class Citation(_M):

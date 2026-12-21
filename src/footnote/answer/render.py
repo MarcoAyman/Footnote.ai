@@ -77,12 +77,10 @@ def citations(
 ) -> list[Citation]:
     """API Citation per surviving check (verified = True), ordered by new n.
 
-    `boxes`: check n (the model's citation number) -> either the list of QuoteBox for the citation's page, or
-    `(boxes per page, precision)` as `verify.attach_boxes` returns it. `Citation.boxes` holds the boxes of the
-    citation's first page (QuoteBox carries no page number); with a plain list the precision is the check's
-    `box_precision` (set by `attach_boxes`), else `word`. `scores`: fused RRF score by leaf chunk id; the block's
-    first leaf over `top_score` gives `score`. `sections`: anchor_section by block chunk id. Missing entries give
-    None / no boxes with precision `page`."""
+    `boxes`: check n (the model's citation number) -> list of QuoteBox over every page the quote crosses, each with
+    its `page` (as `verify.attach_boxes` returns it); the precision is the check's `box_precision`, else `word`.
+    `score` = `Passage.score` and `section` = `Passage.anchor_section`; the overrides `scores` (fused RRF score by
+    leaf chunk id, divided by `top_score`) and `sections` (by block chunk id) win when they hold an entry."""
     by_label = {p.label: p for p in passages}
     out: list[Citation] = []
     for ch in checks:
@@ -91,28 +89,28 @@ def citations(
         p = by_label[ch.source]
         page_boxes, precision = _boxes_for(boxes.get(ch.n), ch)
         first_leaf = p.leaf_ids[0] if p.leaf_ids else p.chunk_id
+        score = p.score
         raw_score = (scores or {}).get(first_leaf)
-        score = None
         if raw_score is not None and top_score:
             score = max(0.0, min(1.0, raw_score / top_score))
+        section = (sections or {}).get(p.chunk_id, p.anchor_section)
         printed = p.printed_page if ch.page == p.page_start else None
-        anchor = p.anchor_label or f"S. {printed or ch.page}"
         out.append(
             Citation(
                 n=renumber[ch.n],
                 document_id=p.document_id,
                 file=p.file,
                 title=p.title,
-                anchor=anchor,
+                anchor=p.anchor_label or f"S. {printed or ch.page}",
                 page=ch.page,
                 page_end=ch.page_end or ch.page,
                 printed_page=printed,
-                section=(sections or {}).get(p.chunk_id),
+                section=section,
                 quote=_quote(p.text, p.char_start, ch),
                 verified=True,
                 chunk_id=p.chunk_id,
                 boxes=page_boxes,
-                box_precision=precision if page_boxes else "page",
+                box_precision=precision,
                 score=score,
             )
         )
@@ -120,9 +118,10 @@ def citations(
 
 
 def _boxes_for(value: Any, ch: CitationCheck) -> tuple[list[QuoteBox], BoxPrecision]:
+    """Boxes in page order + precision; a `(per page, precision)` tuple is flattened too. None -> ([], page)."""
     if isinstance(value, tuple):
         per_page, precision = value
-        return list(per_page.get(ch.page, [])), precision
+        return [b for page in sorted(per_page) for b in per_page[page]], precision
     if value:
         return list(value), ch.box_precision or "word"
     return [], "page"
