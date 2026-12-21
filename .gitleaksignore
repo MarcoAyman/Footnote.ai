@@ -1,0 +1,2 @@
+# Test fixture: base64 of the word too-short, used to prove a bad master key is rejected (not a secret).
+ff35989b664bf9121461732549c6a37792c3a136:tests/unit/test_settings.py:generic-api-key:42
