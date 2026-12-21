@@ -19,7 +19,7 @@ help:
 	@printf '  %-18s %s\n' 'fetch-data' 'download the corpus (DATASET_SRC=... optional)'
 	@printf '  %-18s %s\n' 'verify-data' 'verify corpus hashes (DATASET_SRC=, REMOTE=1)'
 	@printf '  %-18s %s\n' 'mirror' 'build the data mirror tarball'
-	@printf '  %-18s %s\n' 'lexicon' 'rebuild config/lexicon.yaml'
+	@printf '  %-18s %s\n' 'lexicon' 'rebuild config/lexicon.yaml from the cached index (REFRESH=1: download again)'
 	@printf '  %-18s %s\n' 'ingest-library' 'build the index'
 	@printf '  %-18s %s\n' 'demo' 'load demo session'
 	@printf '  %-18s %s\n' 'dev' 'API (127.0.0.1:8040) + worker'
@@ -90,7 +90,7 @@ mirror:
 	uv run scripts/mirror.py
 
 lexicon:
-	@echo "make lexicon: not built yet (phase P4)" >&2; exit 1
+	uv run python scripts/build_lexicon.py $(if $(REFRESH),--refresh)
 
 ingest-library:
 	uv run python -m footnote ingest library --index $(or $(INDEX),all)
