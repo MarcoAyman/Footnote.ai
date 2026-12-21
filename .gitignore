@@ -48,3 +48,6 @@ web/.vite/
 
 # --- agent worktrees ---
 .claude/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
