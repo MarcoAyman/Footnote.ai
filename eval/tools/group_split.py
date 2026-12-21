@@ -26,6 +26,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import sys
 from collections import defaultdict
 from functools import lru_cache
@@ -305,6 +306,9 @@ HUMAN_SUBSET = T.ROOT / "eval" / "labels" / "human_subset.csv"
 HUMAN_N = 40
 HUMAN_COLUMNS = ["item_id", "question", "gold_file", "gold_page", "gold_quote_excerpt", "verdict", "note"]
 SHORT_EXCERPT_WORDS = 10  # fetch-only documents: stays below the 12-word licence-scan window
+_SCAN_TOKEN = re.compile(
+    r"[^\W_]+|§"
+)  # the licence scan's word rule: "e.g." and "non-profit" are 2 words each
 
 
 def stratified_counts(by_type: dict[str, int], n: int) -> dict[str, int]:
@@ -324,7 +328,12 @@ def human_excerpt(gold: dict[str, Any]) -> str:
     if T.redistributable(gold["file"]):
         return text
     ws = text.split()
-    return " ".join(ws[:SHORT_EXCERPT_WORDS]) + (" …" if len(ws) > SHORT_EXCERPT_WORDS else "")
+    keep: list[str] = []
+    for w in ws:
+        if len(_SCAN_TOKEN.findall(" ".join([*keep, w]).lower())) > SHORT_EXCERPT_WORDS:
+            break
+        keep.append(w)
+    return " ".join(keep) + (" …" if len(keep) < len(ws) else "")
 
 
 def human_subset() -> list[dict[str, str]]:

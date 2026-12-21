@@ -63,3 +63,15 @@ def test_assign_fails_loudly_when_pool_is_short():
     groups = G.build_groups([_it("de1-A2-001", "A2", "A04_estg.pdf", 1)])
     with pytest.raises(RuntimeError):
         G.assign(groups, {"dev": {"A2": 1}, "test": {"A2": 1}})
+
+
+def test_fetch_only_excerpt_stays_under_the_licence_window():
+    import re
+
+    gold = {
+        "file": "C15_vfa-standard-clinical-trial-agreement-en.pdf",
+        "excerpt": "Parties that are small (e.g. local, non-profit or one-person groups) and also some others",
+    }
+    out = G.human_excerpt(gold)
+    assert out.endswith(" …")
+    assert len(re.findall(r"[^\W_]+|§", out.lower())) <= G.SHORT_EXCERPT_WORDS
