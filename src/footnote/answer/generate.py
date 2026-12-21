@@ -1,7 +1,7 @@
 """Q7 generate: one schema-valid answer (P4-B).
 
 The answer schema is small, so it is validated here by a minimal JSON-schema walker (type, enum, required,
-additionalProperties, items, min/maxLength, maxItems, minimum, pattern) instead of a jsonschema dependency. Error
+additionalProperties, items, min/maxLength, min/maxItems, minimum, pattern) instead of a jsonschema dependency. Error
 codes are closed strings with a JSON path (`missing:sentences`, `enum:status`, `pattern:citations.0.source`,
 `cite_missing:3`): they go into the repair prompt and never carry reply text.
 """
@@ -89,6 +89,8 @@ def _validate(value: Any, schema: dict[str, Any], path: str, errors: list[str]) 
     if number and "minimum" in schema and value < schema["minimum"]:
         errors.append(f"minimum:{where}")
     if isinstance(value, list):
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            errors.append(f"min_items:{where}")
         if "maxItems" in schema and len(value) > schema["maxItems"]:
             errors.append(f"max_items:{where}")
         items = schema.get("items")
@@ -120,7 +122,7 @@ def _cross_field(obj: dict[str, Any]) -> list[str]:
         for n in s["cites"]:
             if n not in known:
                 errors.append(f"cite_missing:{int(n)}")
-    if obj["status"] == "not_covered" and (obj["sentences"] or obj["citations"]):
+    if obj["status"] == "not_covered" and obj["sentences"]:
         errors.append("not_covered_with_sentences")
     return errors
 

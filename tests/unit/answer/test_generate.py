@@ -115,6 +115,7 @@ def test_parse_valid_fenced_and_trailing(prompts):
         (_with(sentences=[{"text": "", "cites": [1]}]), "min_length:sentences.0.text"),
         (_with(sentences="x"), "type:sentences"),
         (_with(sentences=[{"text": "x", "cites": [1, 1, 1, 1, 1]}]), "max_items:sentences.0.cites"),
+        (_with(sentences=[{"text": "x", "cites": []}]), "min_items:sentences.0.cites"),
         (
             _with(citations=[{"n": 1, "source": "S1", "quote": "a"}, {"n": 1, "source": "S2", "quote": "b"}]),
             "duplicate_n:1",

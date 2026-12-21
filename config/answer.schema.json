@@ -2,26 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "footnote/answer.schema.json",
   "title": "answer",
-  "description": "Model reply for one question (plan Q7). Every sentence cites the passages it rests on; every citation copies its quote verbatim from one passage [S<k>]. status not_covered = the passages do not answer the question.",
+  "description": "Model reply for one question (plan Q7). Citations come first (each copies its quote verbatim from one passage [S<k>]), then the sentences, each citing at least one citation n. Property order matters: constrained decoding writes keys in this order. status not_covered = the passages do not answer the question.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["status", "language", "sentences", "citations", "reason"],
+  "required": ["status", "language", "citations", "sentences", "reason"],
   "properties": {
     "status": {"type": "string", "enum": ["answered", "not_covered"]},
     "language": {"type": "string", "enum": ["de", "en"]},
-    "sentences": {
-      "type": "array",
-      "maxItems": 12,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["text", "cites"],
-        "properties": {
-          "text": {"type": "string", "minLength": 1, "maxLength": 600},
-          "cites": {"type": "array", "items": {"type": "integer", "minimum": 1}, "maxItems": 4}
-        }
-      }
-    },
     "citations": {
       "type": "array",
       "maxItems": 8,
@@ -33,6 +20,19 @@
           "n": {"type": "integer", "minimum": 1},
           "source": {"type": "string", "pattern": "^S[1-9][0-9]*$"},
           "quote": {"type": "string", "minLength": 1, "maxLength": 1200}
+        }
+      }
+    },
+    "sentences": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "cites"],
+        "properties": {
+          "text": {"type": "string", "minLength": 1, "maxLength": 600},
+          "cites": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1, "maxItems": 4}
         }
       }
     },

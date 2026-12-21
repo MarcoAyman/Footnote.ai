@@ -129,12 +129,10 @@ def test_response_format_and_sha(prompts, settings):
     rf = P.response_format(prompts)
     assert rf["type"] == "json_schema"
     assert rf["json_schema"]["name"] == "answer" and rf["json_schema"]["strict"] is True
-    assert rf["json_schema"]["schema"]["required"] == [
-        "status",
-        "language",
-        "sentences",
-        "citations",
-        "reason",
-    ]
+    schema = rf["json_schema"]["schema"]
+    # constrained decoding writes keys in schema order: the quotes come before the sentences that cite them
+    order = ["status", "language", "citations", "sentences", "reason"]
+    assert schema["required"] == order and list(schema["properties"]) == order
+    assert schema["properties"]["sentences"]["items"]["properties"]["cites"]["minItems"] == 1
     again = P.load_prompts(settings)
     assert again.sha256 == prompts.sha256 and len(prompts.sha256) == 64
