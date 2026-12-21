@@ -10,6 +10,7 @@ EXPECTED_ENC = {
     ("documents", "title_enc"),
     ("documents", "case_no_enc"),
     ("pages", "text_enc"),
+    ("pages", "boxes_enc"),  # 002: offsets + coordinates only (no text), so the canary cannot appear in it
     ("chunks", "text_enc"),
     ("chunks", "trail_enc"),
     ("turns", "question_enc"),

@@ -28,11 +28,12 @@ TABLES = {
 
 
 def test_applies_once_then_nothing(fresh_db):
-    assert migrate(fresh_db, migrations_dir=MIGRATIONS) == ["001"]
+    found = discover(MIGRATIONS)
+    assert migrate(fresh_db, migrations_dir=MIGRATIONS) == [v for v, _, _ in found]
     assert migrate(fresh_db, migrations_dir=MIGRATIONS) == []
     with psycopg.connect(fresh_db) as c:
-        rows = c.execute("SELECT version, sha256 FROM schema_migrations").fetchall()
-        assert rows == [("001", discover(MIGRATIONS)[0][2])]
+        rows = c.execute("SELECT version, sha256 FROM schema_migrations ORDER BY version").fetchall()
+        assert rows == [(v, sha) for v, _, sha in found]
         tables = {r[0] for r in c.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
         assert tables == TABLES
 
@@ -57,11 +58,12 @@ def test_missing_applied_file_is_refused(fresh_db, tmp_path):
 def test_failed_migration_rolls_back(fresh_db, tmp_path):
     d = tmp_path / "m"
     shutil.copytree(MIGRATIONS, d)
-    (d / "002_broken.sql").write_text("CREATE TABLE half_done (id int);\nSELECT nonsense_fn();\n")
+    (d / "099_broken.sql").write_text("CREATE TABLE half_done (id int);\nSELECT nonsense_fn();\n")
     with pytest.raises(psycopg.Error):
         migrate(fresh_db, migrations_dir=d)
     with psycopg.connect(fresh_db) as c:
-        assert [r[0] for r in c.execute("SELECT version FROM schema_migrations")] == ["001"]
+        versions = [r[0] for r in c.execute("SELECT version FROM schema_migrations ORDER BY version")]
+        assert versions == [v for v, _, _ in discover(MIGRATIONS)]
         assert c.execute("SELECT to_regclass('half_done')").fetchone()[0] is None
 
 
