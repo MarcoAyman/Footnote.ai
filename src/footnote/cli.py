@@ -90,11 +90,6 @@ def _rescore_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--run", required=True, help="run id or path to a run directory")
 
 
-def _repro_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--level", choices=["ingest", "retrieval", "eval"], required=True)
-    p.add_argument("--provider", choices=["ollama", "nvidia"], default=None)
-
-
 COMMANDS: tuple[Command, ...] = (
     Command(("db", "migrate"), "footnote.db.migrate", "cli_migrate", "P1a", "apply DB migrations"),
     Command(
@@ -138,7 +133,6 @@ COMMANDS: tuple[Command, ...] = (
     Command(
         ("ask",), "footnote.api.routes.ask", "cli_ask", "P4", "stateless ask over the library", _ask_args
     ),
-    Command(("demo",), "footnote.worker.jobs", "cli_demo", "P4", "load BGB + lease into a fresh session"),
     Command(("eval", "run"), "footnote.evalrun.run", "cli_eval_run", "P4", "eval run", _eval_run_args),
     Command(("eval", "tune"), "footnote.evalrun.run", "cli_tune", "P4", "the pre-registered dev grid"),
     Command(
@@ -151,9 +145,7 @@ COMMANDS: tuple[Command, ...] = (
         "P3",
         "refill eval/private from the corpus",
     ),
-    Command(("eval", "repro"), "footnote.evalrun.repro", "cli_repro", "P6", "repro levels 2-4", _repro_args),
     Command(("export",), "footnote.export", "cli_export", "P5", "write web snapshot files"),
-    Command(("readme",), "footnote.results", "cli_readme", "P6", "generate README numbers"),
 )
 
 

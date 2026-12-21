@@ -11,7 +11,6 @@ def test_every_command_parses():
         ("ask",): ["ask", "Was regelt § 573c BGB?"],
         ("eval", "run"): ["eval", "run", "--split", "dev"],
         ("eval", "rescore"): ["eval", "rescore", "--run", "x"],
-        ("eval", "repro"): ["eval", "repro", "--level", "ingest"],
         ("ingest", "doc"): ["ingest", "doc", "A01"],
     }
     for cmd in cli.COMMANDS:

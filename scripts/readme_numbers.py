@@ -47,7 +47,11 @@ ROWS: list[tuple[str, str, str]] = [
     ("recall_at_10", "Recall@10", "rate"),
     ("ndcg_at_10", "nDCG@10", "score"),
     ("exact_citation", "Exact citation, of answered", "rate"),
-    ("fabricated_quote_rate", "Fabricated-quote rate, raw citations (lower is better)", "rate"),
+    (
+        "fabricated_quote_rate",
+        "Fabricated-quote rate, share of raw citations (lower is better)",
+        "citation_rate",
+    ),
     ("false_refusal_rate", "False refusals (lower is better)", "rate"),
     ("refusal_accuracy_by_code_U1", "Refusal accuracy, U1 (law not in scope: by code)", "rate"),
     ("refusal_accuracy_by_evidence_U2_U3", "Refusal accuracy, U2 + U3 (by grade or model)", "rate"),
@@ -201,12 +205,15 @@ def fmt(v: dict[str, Any] | None, kind: str) -> str:
     def one(x: Any) -> str:
         if x is None:
             return "?"
-        return f"{100 * x:.1f}" if kind == "rate" else f"{x:.3f}"
+        return f"{100 * x:.1f}" if kind in ("rate", "citation_rate") else f"{x:.3f}"
 
-    unit = "%" if kind == "rate" else ""
+    unit = "%" if kind in ("rate", "citation_rate") else ""
     count = ""
     if kind == "rate":
         count = f", {round(v['value'] * v['n'])} of {v['n']}"
+    elif kind == "citation_rate":
+        # citations failing re-verification / all raw citations; n is the answered items (the bootstrap unit)
+        count = f", n = {v['n']} answered"
     else:
         count = f", n = {v['n']}"
     return f"{one(v['value'])}{unit} ({one(v['ci_low'])}–{one(v['ci_high'])}{count})"

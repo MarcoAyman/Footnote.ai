@@ -77,28 +77,28 @@ The test set `de_v1` has 200 questions over the 100-document corpus: dev 60 for 
 
 ### Test split (headline)
 
-Not run yet. The test split runs only after the `eval-freeze` tag, three times per provider; this table is then filled from the results files by `make readme`. Until then every cell is "—".
-
-| Metric | Local (Ollama) · headline | Cloud (NVIDIA API) |
+| Metric | Cloud (NVIDIA API) · headline | Local (Ollama) |
 |---|---:|---:|
-| **MRR@10**, quote level (headline) | — | — |
-| **Correctly cited** answers (headline) | — | — |
-| **Refusal accuracy** (headline) | — | — |
-| Recall@5 | — | — |
-| Recall@10 | — | — |
-| nDCG@10 | — | — |
-| Exact citation, of answered | — | — |
-| Fabricated-quote rate, raw citations (lower is better) | — | — |
-| False refusals (lower is better) | — | — |
-| Refusal accuracy, U1 (law not in scope: by code) | — | — |
-| Refusal accuracy, U2 + U3 (by grade or model) | — | — |
+| **MRR@10**, quote level (headline) | 0.658 (0.585–0.731, n = 112) | — |
+| **Correctly cited** answers (headline) | 61.6% (52.7–70.5, 69 of 112) | — |
+| **Refusal accuracy** (headline) | 96.4% (89.3–100.0, 27 of 28) | — |
+| Recall@5 | 79.9% (72.3–86.6, 89 of 112) | — |
+| Recall@10 | 87.9% (81.7–93.8, 98 of 112) | — |
+| nDCG@10 | 0.709 (0.643–0.773, n = 112) | — |
+| Exact citation, of answered | 80.2% (70.9–88.4, 69 of 86) | — |
+| Fabricated-quote rate, share of raw citations (lower is better) | 5.6% (2.9–8.6, n = 87 answered) | — |
+| False refusals (lower is better) | 23.2% (16.1–31.2, 26 of 112) | — |
+| Refusal accuracy, U1 (law not in scope: by code) | 100.0% (100.0–100.0, 10 of 10) | — |
+| Refusal accuracy, U2 + U3 (by grade or model) | 94.4% (83.3–100.0, 17 of 18) | — |
 
-| Run | Local (Ollama) | Cloud (NVIDIA API) |
+| Run | Cloud (NVIDIA API) | Local (Ollama) |
 |---|---|---|
-| Model | `qwen3.5:9b-16k` (pinned setting) | `nvidia/nemotron-3.5-super-vl-120b-a12b` (pinned setting) |
-| Headline run | — | — |
-| All test runs | — | — |
-| Refusals by reason | — | — |
+| Model | `nvidia/nemotron-3.5-super-vl-120b-a12b` | `qwen3.5:9b-16k` (pinned setting) |
+| Headline run | `20261221-195949_eval-test_f68abb35` | — |
+| All test runs | 3 runs, correctly cited 67–69 | — |
+| Refusals by reason | code 10, grade 6, model 11, verify 0 | — |
+
+Source: `docs/results/test_nvidia_20261221-195949_eval-test_f68abb35.json`, `docs/results/test_nvidia_20261221-201824_eval-test_a72f3f30.json`, `docs/results/test_nvidia_20261221-203701_eval-test_ee7ca339.json`.
 
 ### Dev split (tuning only, never a headline)
 
@@ -109,8 +109,8 @@ Not run yet. The test split runs only after the `eval-freeze` tag, three times p
 
 - Test items: LLM-drafted, builder-reviewed, code-checked; 0 of 40 human-checked ([`eval/LABELLING.md`](eval/LABELLING.md)).
 - Pre-registration: [`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md). Test set frozen at tag `testset-de_v1-frozen` (commit `510c751`), lock sha256 `722967dcf96a…`.
-- Tuning closed at tag `eval-freeze`: not set yet. Headline provider (settings): Local (Ollama).
-- Test-split executions recorded in `eval/test_runs.jsonl`: 0.
+- Tuning closed at tag `eval-freeze`: commit `42a36d3`. Headline provider (settings): Cloud (NVIDIA API).
+- Test-split executions recorded in `eval/test_runs.jsonl`: 3.
 - Every value is the point estimate with its 95% percentile-bootstrap interval (10,000 resamples) and its n. Tuning attempts and deviations are logged in [`docs/eval.md`](docs/eval.md).
 <!-- numbers:end -->
 
@@ -175,14 +175,17 @@ The MIT licence covers the code only. The data is covered by `data/NOTICE.md`.
 ## Honest limits
 
 - **Embedded instructions make it refuse.** A passage that contains instructions to the model makes it refuse the question rather than answer from the clean passages. It never follows the injected text, but the answer is lost.
-- **The local 9B model refuses too often.** In the first full dev run (`20261221-183029_eval-dev_cfd15af1`, logged in [`docs/eval.md`](docs/eval.md)) it refused 29 of 48 answerable questions as not covered, and in 26 of them the gold quote was in the context it was given. The loss is on the generation side, not retrieval.
+- **The headline numbers are the cloud model's, not the local one's.** The pre-registration named local Ollama as the headline provider. It was changed to the NVIDIA API before any test run, and the change is recorded as a deviation ([`eval/PREREGISTRATION.md`](eval/PREREGISTRATION.md), section 8). Local test runs have not been made yet.
+- **The local 9B model refuses too often.** With the original prompt it refused 29 of 48 answerable dev questions as not covered, although the gold quote was in its context for 26 of them. The adopted prompt raised its dev correctly-cited rate from 20.8% to 50.0%, but its fabricated-quote rate also rose (11.4% to 14.8%), so on local the change did not pass the tuning rule. Every attempt is in [`docs/eval.md`](docs/eval.md).
+- **About one answerable question in four is still refused.** On the test split the cloud model refused 26 of 112 answerable questions (23.2% false refusals).
 - **Compounds still hurt keyword search.** There is no compound splitter: a question that says *Frist* can miss a § that says *Kündigungsfrist* in BM25, and then rests on the dense arm.
 - **Encryption protects data at rest, not a running machine.** Someone with the running host, its `.env` and the keystore can read everything; so can anyone who reads process memory or unencrypted swap.
 - **Some data is in clear on purpose.** Embedding vectors (text can be partly recovered from vectors), anchors, page numbers, families, sizes and timestamps. pgvector can only compare vectors it can read.
 - **Keystore journal residue.** The keystore uses SQLite's rollback journal. When a session is deleted, the page holding its wrapped key is copied into the journal, and the journal is unlinked, not zeroed (`secure_delete` covers the main file only). Old copies of `data/keystore/` also keep deleted keys alive; the keystore is meant to be left out of backups.
 - **Cloud mode sends text off the machine.** One turn's prompt, notes, earlier turns and selected passages go to the NVIDIA API. Its 131,072-token window is assumed, not measured.
-- **The test set is LLM-drafted.** Items were drafted by a model of a third family, reviewed by a model-assisted builder and checked by code; the human-checked count is in the results section. The judged answer-correctness score is secondary and uncalibrated.
-- **Not every repro level ran.** Three repeat ingests, the repeat local eval and a run from a clean clone were skipped to ship; `make ingest-repro` and `make eval-repro` are there to run them.
+- **The test set is LLM-drafted.** Items were drafted by a model of a third family, reviewed by a model-assisted builder and checked by code; the human-checked count is in the results section. No judge model ran, so no judged answer-correctness number is reported.
+- **Not every repro level ran.** The three test runs were made, but three repeat ingests, repeat local runs and a run from a clean clone were skipped to ship, and there is no repro command for them yet.
+- **The published test files are cut copies.** The frozen split files stay local, because 55 gold excerpts quote fetch-only PDFs. [`eval/testset/de_v1_public/`](eval/testset/de_v1_public/) holds the same lines with those excerpts cut to their first words. `uv run python scripts/split_public.py verify` rebuilds them from the fetched PDFs and checks both files against the frozen lock hash.
 - **One host, one OS.** The app runs on the host (no app image), has been tested on Linux only and needs Ollama on the same machine.
 
 ## Repository layout

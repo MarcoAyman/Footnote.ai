@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: help env sync hooks models tokenizer docling-models up down migrate fetch-data verify-data mirror lexicon ingest-library demo dev web-dev probe ask eval tune rescore ingest-repro retrieval-repro eval-repro gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
+.PHONY: help env sync hooks models tokenizer docling-models up down migrate fetch-data verify-data mirror lexicon ingest-library dev web-dev probe ask eval tune rescore gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
 
 .DEFAULT_GOAL := help
 
@@ -21,7 +21,6 @@ help:
 	@printf '  %-18s %s\n' 'mirror' 'build the data mirror tarball'
 	@printf '  %-18s %s\n' 'lexicon' 'rebuild config/lexicon.yaml from the cached index (REFRESH=1: download again)'
 	@printf '  %-18s %s\n' 'ingest-library' 'build the index'
-	@printf '  %-18s %s\n' 'demo' 'load demo session'
 	@printf '  %-18s %s\n' 'dev' 'API (127.0.0.1:8040) + worker'
 	@printf '  %-18s %s\n' 'web-dev' 'Vite dev server on 127.0.0.1:5184 (MOCKS=1: placeholder API)'
 	@printf '  %-18s %s\n' 'probe' 'provider probe'
@@ -29,9 +28,6 @@ help:
 	@printf '  %-18s %s\n' 'eval' 'eval run'
 	@printf '  %-18s %s\n' 'tune' 'dev grid'
 	@printf '  %-18s %s\n' 'rescore' 'recompute metrics'
-	@printf '  %-18s %s\n' 'ingest-repro' 'repro level 3'
-	@printf '  %-18s %s\n' 'retrieval-repro' 'repro level 2'
-	@printf '  %-18s %s\n' 'eval-repro' 'repro level 4'
 	@printf '  %-18s %s\n' 'gpu-check' 'refuse if GPU busy'
 	@printf '  %-18s %s\n' 'readme' 'generate README numbers'
 	@printf '  %-18s %s\n' 'export' 'write web snapshot files'
@@ -95,8 +91,6 @@ lexicon:
 ingest-library:
 	uv run python -m footnote ingest library --index $(or $(INDEX),all)
 
-demo:
-	uv run python -m footnote demo
 
 # API (uvicorn on 127.0.0.1:8040, one worker process; host/port from config/settings.yaml) + job worker.
 # Ctrl-C stops both.
@@ -134,14 +128,8 @@ rescore:
 	@test -n "$(RUN)" || { echo 'usage: make rescore RUN=<run id or dir>' >&2; exit 2; }
 	uv run python -m footnote eval rescore --run $(RUN)
 
-ingest-repro:
-	uv run python -m footnote eval repro --level ingest
 
-retrieval-repro:
-	uv run python -m footnote eval repro --level retrieval
 
-eval-repro:
-	uv run python -m footnote eval repro --level eval $(if $(PROVIDER),--provider $(PROVIDER))
 
 gpu-check:
 	uv run python -m footnote gpu check
