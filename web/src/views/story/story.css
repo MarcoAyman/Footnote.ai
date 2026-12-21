@@ -1,0 +1,345 @@
+/* Story view (route /). Owned by the story builder from P5b on. */
+
+/* ---------- hero ---------- */
+.hero {
+  padding: clamp(3rem, 9vh, 6.5rem) 0 0;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 3.5rem;
+  align-items: end;
+}
+.hero__fn {
+  text-decoration: none;
+}
+.hero__fn sup {
+  position: relative;
+  top: 0.35em;
+  margin-left: 0.1em;
+  font: 600 0.3em var(--sans);
+  letter-spacing: 0;
+  color: var(--seal);
+  vertical-align: top;
+}
+.hero__lede {
+  margin-top: 2.1rem;
+}
+.marginalia {
+  display: grid;
+  gap: 1.15rem;
+  padding: 0 0 0.4rem 1.1rem;
+  border-left: 1px solid var(--rule);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.marginalia b {
+  display: block;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.marginalia .fn-rn {
+  font-size: 0.7rem;
+}
+.apparatus {
+  margin-top: clamp(2.8rem, 8vh, 5.5rem);
+  padding-bottom: clamp(2.4rem, 6vh, 4rem);
+}
+.apparatus::before {
+  content: '';
+  display: block;
+  width: min(11rem, 34%);
+  margin-bottom: 1rem;
+  border-top: 1px solid var(--ink);
+}
+.apparatus p {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  max-width: 62rem;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  scroll-margin-top: 5rem;
+}
+.apparatus__n {
+  font-size: 0.8rem;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+.apparatus q {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.12rem, 1.9vw, 1.42rem);
+  line-height: 1.4;
+  color: var(--ink);
+  quotes: '„' '“';
+  text-wrap: pretty;
+}
+.apparatus__src {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+.apparatus__src i {
+  font-style: normal;
+  color: var(--green);
+}
+@media (max-width: 860px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 2.2rem;
+  }
+}
+
+/* ---------- statute sheet ---------- */
+.sheet {
+  position: relative;
+  padding: 1.5em 1.7em;
+  border: 1px solid rgb(21 23 28 / 13%);
+  background: var(--sheet);
+  box-shadow: var(--sheet-shadow);
+  color: var(--s-ink);
+  font-family: var(--serif);
+  font-size: var(--fs, 0.8rem);
+  line-height: 1.5;
+}
+.sheet .furn {
+  margin-bottom: 1.6em;
+  font-family: var(--sans);
+  font-size: 0.78em;
+  line-height: 1.35;
+  color: var(--s-dim);
+  text-align: right;
+}
+.sheet .furn.foot {
+  margin: 1.6em 0 0;
+  text-align: center;
+}
+.sheet .s {
+  position: relative;
+}
+.sheet h4 {
+  margin: 1.15em 0 0.55em;
+  font: 600 1.04em/1.35 var(--serif);
+}
+.sheet .a {
+  position: relative;
+  margin: 0.6em 0;
+}
+.sheet .note {
+  margin: 0.6em 0;
+  font-size: 0.84em;
+  color: var(--s-dim);
+}
+.sheet mark {
+  background: none;
+  color: inherit;
+}
+
+/* ---------- story stage ---------- */
+.story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.stage {
+  position: sticky;
+  top: calc(var(--bar-h) + 1.35rem);
+}
+.crumb {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-height: 1.9rem;
+  padding-bottom: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+.crumb b {
+  color: var(--seal);
+  font-weight: 500;
+}
+.window {
+  height: min(72vh, 40rem);
+  overflow: hidden;
+  background: var(--sheet);
+  box-shadow: var(--sheet-shadow);
+}
+.window .sheet {
+  --fs: clamp(0.74rem, 1.02vw, 0.9rem);
+  border: 0;
+  box-shadow: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  align-content: center;
+  min-height: 62vh;
+  color: var(--ink-3);
+  transition: color 0.3s;
+}
+/* Inactive steps are dimmed by colour, not opacity, so they keep AA contrast. */
+.steps li .fn-rn {
+  color: var(--ink-3);
+  transition: color 0.3s;
+}
+.steps li.on {
+  color: var(--ink);
+}
+.steps li.on .fn-rn {
+  color: var(--seal);
+}
+.steps .fn-rn {
+  padding-top: 0.5rem;
+}
+.steps p {
+  max-width: 44ch;
+  margin-top: 0.8rem;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  color: inherit;
+}
+.steps li.on p {
+  color: var(--ink-2);
+}
+@media (max-width: 900px) {
+  .story-grid {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    top: var(--bar-h);
+    z-index: 5;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0.7rem var(--gutter) 0.8rem;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .window {
+    height: 34vh;
+  }
+  .window .sheet {
+    --fs: 0.7rem;
+    padding: 1.2em 1.6em;
+  }
+  .steps li {
+    min-height: 58vh;
+    grid-template-columns: 2.9rem minmax(0, 1fr);
+  }
+}
+
+/* ---------- whys ---------- */
+.why {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) minmax(0, 17rem);
+  column-gap: clamp(1rem, 3vw, 2.8rem);
+  padding: 1.9rem 0;
+  border-top: 1px solid var(--rule-soft);
+}
+.why:first-child {
+  border-top: 1px solid var(--ink);
+}
+.why > .fn-rn {
+  padding-top: 0.62rem;
+}
+.why h3 {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+}
+.why__ans {
+  max-width: 56ch;
+  margin-top: 0.55rem;
+  font-family: var(--serif);
+  font-size: 1.14rem;
+  line-height: 1.5;
+}
+.why aside {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  align-content: start;
+  padding-top: 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.why__n {
+  font-size: 0.72rem;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+.why aside b {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  .why {
+    grid-template-columns: 2.9rem minmax(0, 1fr);
+  }
+  .why aside {
+    grid-column: 2;
+    margin-top: 0.9rem;
+    border-top: 1px solid var(--rule-soft);
+  }
+}
+
+/* ---------- refusal ---------- */
+.ref-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.refused {
+  position: relative;
+  padding: 0.4rem 0 0 3.3rem;
+}
+.refused > .fn-rn {
+  position: absolute;
+  left: 0;
+  top: 0.75rem;
+}
+.refused__q {
+  max-width: 24ch;
+  margin-bottom: 2.4rem;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  line-height: 1.22;
+}
+.refused .fn-stamp {
+  margin-left: 0.4rem;
+}
+@media (max-width: 900px) {
+  .ref-grid {
+    grid-template-columns: 1fr;
+  }
+  .refused {
+    padding-left: 2.9rem;
+  }
+}
+
+/* ---------- try it ---------- */
+.try__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.try .t-body {
+  margin-top: 0.8rem;
+}

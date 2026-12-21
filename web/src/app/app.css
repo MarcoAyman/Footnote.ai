@@ -1,0 +1,212 @@
+/* App shell: top bar, data-mode banner, colophon, and the section scaffolding every view shares. */
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.8rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.bar .wrap {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: var(--bar-h);
+}
+.mark {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mark sup {
+  margin-left: 0.08em;
+  font: 600 0.58em var(--sans);
+  color: var(--seal);
+}
+.bar nav {
+  margin-left: auto;
+}
+.bar nav ul {
+  display: flex;
+  gap: 1.35rem;
+  font-size: 0.86rem;
+}
+.bar nav a {
+  position: relative;
+  display: block;
+  padding: 0.4rem 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--dur-fast);
+}
+.bar nav a:hover {
+  color: var(--seal);
+}
+.bar nav a[aria-current='page'] {
+  color: var(--ink);
+}
+.bar nav a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.55rem;
+  border-bottom: 2px solid var(--seal);
+}
+.bar__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.theme-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast);
+}
+.theme-btn:hover {
+  border-color: var(--ink);
+}
+.theme-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.menu-btn {
+  display: none;
+}
+@media (max-width: 960px) {
+  .bar .wrap {
+    gap: 0.75rem;
+  }
+  .bar nav {
+    display: none;
+    position: absolute;
+    top: var(--bar-h);
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--ink);
+  }
+  .bar nav[data-open='true'] {
+    display: block;
+  }
+  .bar nav ul {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.4rem var(--gutter) 0.8rem;
+  }
+  .bar nav a {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .bar nav a[aria-current='page']::after {
+    display: none;
+  }
+  .bar nav a[aria-current='page'] {
+    color: var(--seal);
+  }
+  .bar__tools {
+    margin-left: auto;
+  }
+  .menu-btn {
+    display: inline-flex;
+  }
+  .theme-btn__label {
+    display: none;
+  }
+}
+
+main:focus {
+  outline: none;
+}
+
+/* ---------- section scaffolding ---------- */
+.sec {
+  border-top: 1px solid var(--rule);
+  padding: clamp(3.5rem, 9vh, 6.5rem) 0;
+}
+.sec--first {
+  border-top: 0;
+}
+.sec-head {
+  max-width: 54rem;
+  margin-bottom: clamp(2rem, 5vh, 3.5rem);
+}
+.sec-head .t-body {
+  margin-top: 1rem;
+}
+.view-head {
+  padding: clamp(2.5rem, 7vh, 4.5rem) 0 clamp(1.5rem, 4vh, 2.5rem);
+}
+.view-head .t-body {
+  margin-top: 1rem;
+}
+.view-head__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- colophon ---------- */
+.colophon {
+  border-top: 1px solid var(--ink);
+  padding: 2.2rem 0 3.5rem;
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+.colophon .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 3rem;
+}
+.colophon b {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.swatches {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.swatches i {
+  display: block;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--rule);
+}
+@media (max-width: 800px) {
+  .colophon .wrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+.route-loading {
+  padding: 4rem 0;
+}

@@ -23,7 +23,7 @@ help:
 	@printf '  %-18s %s\n' 'ingest-library' 'build the index'
 	@printf '  %-18s %s\n' 'demo' 'load demo session'
 	@printf '  %-18s %s\n' 'dev' 'API (127.0.0.1:8040) + worker'
-	@printf '  %-18s %s\n' 'web-dev' 'Vite dev server'
+	@printf '  %-18s %s\n' 'web-dev' 'Vite dev server on 127.0.0.1:5184 (MOCKS=1: placeholder API)'
 	@printf '  %-18s %s\n' 'probe' 'provider probe'
 	@printf '  %-18s %s\n' 'ask' 'stateless ask'
 	@printf '  %-18s %s\n' 'eval' 'eval run'
@@ -40,10 +40,10 @@ help:
 	@printf '  %-18s %s\n' 'test-live' 'live provider tests'
 	@printf '  %-18s %s\n' 'lint' 'ruff check + format check'
 	@printf '  %-18s %s\n' 'fmt' 'ruff format + fix'
-	@printf '  %-18s %s\n' 'web-test' 'web tests'
-	@printf '  %-18s %s\n' 'web-check' 'web e2e + axe'
-	@printf '  %-18s %s\n' 'web-live-check' 'web live check'
-	@printf '  %-18s %s\n' 'contract-check' 'API contract check'
+	@printf '  %-18s %s\n' 'web-test' 'tsc + eslint + vitest + build + bundle budget'
+	@printf '  %-18s %s\n' 'web-check' 'Playwright + axe on the static build'
+	@printf '  %-18s %s\n' 'web-live-check' 'opt-in: one real question via the dev server'
+	@printf '  %-18s %s\n' 'contract-check' 'zod parses the recorded API bodies'
 	@printf '  %-18s %s\n' 'secret-scan' 'gitleaks + token-prefix grep'
 	@printf '  %-18s %s\n' 'forbidden-strings' 'private-name gate'
 	@printf '  %-18s %s\n' 'licence-scan' '12-word-window licence gate'
@@ -106,8 +106,15 @@ dev:
 	uv run python -m footnote worker & \
 	wait
 
-web-dev:
-	@echo "make web-dev: not built yet (phase P5)" >&2; exit 1
+# Web console (web/). npm ci reruns only when package-lock.json changes.
+WEB_DEPS = web/node_modules/.package-lock.json
+
+$(WEB_DEPS): web/package-lock.json
+	cd web && npm ci --no-audit --no-fund
+	@touch $@
+
+web-dev: $(WEB_DEPS)
+	cd web && $(if $(MOCKS),npm run dev:mock,npm run dev)
 
 probe:
 	uv run python -m footnote llm probe
@@ -163,17 +170,19 @@ lint:
 fmt:
 	uv run ruff format . && uv run ruff check --fix .
 
-web-test:
-	@echo "make web-test: not built yet (phase P5)" >&2; exit 1
+web-test: $(WEB_DEPS)
+	cd web && npm run typecheck && npm run lint && npm test && npm run build && npm run budget
 
-web-check:
-	@echo "make web-check: not built yet (phase P5)" >&2; exit 1
+# Needs Playwright Chromium once: cd web && npx playwright install chromium
+web-check: $(WEB_DEPS)
+	cd web && npm run check
 
-web-live-check:
-	@echo "make web-live-check: not built yet (phase P5)" >&2; exit 1
+# Opt-in, never in CI: needs `make dev` (API + worker) and Ollama running.
+web-live-check: $(WEB_DEPS)
+	cd web && npm run check:live
 
-contract-check:
-	@echo "make contract-check: not built yet (phase P5)" >&2; exit 1
+contract-check: $(WEB_DEPS)
+	cd web && npm run contract
 
 secret-scan:
 	bash scripts/secret_scan.sh

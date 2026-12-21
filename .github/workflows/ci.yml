@@ -4,8 +4,6 @@ on:
   push:
   pull_request:
 
-# The `web` job (P5) is added when that phase lands.
-
 permissions:
   contents: read
 
@@ -54,6 +52,25 @@ jobs:
             echo "FOOTNOTE_MASTER_KEY=$(python3 -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')"
           } > .env
       - run: make test-integration
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+      - run: make web-test
+      - run: make contract-check
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - run: make web-check
   security:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,77 @@
+/* Corpus view (route /corpus). Owned by the corpus builder from P5b on. */
+.corpus {
+  padding-bottom: clamp(3rem, 8vh, 5rem);
+}
+.corpus__atlas-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.atlas {
+  position: relative;
+  height: clamp(18rem, 48vh, 30rem);
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+}
+.atlas__canvas {
+  width: 100%;
+  height: 100%;
+}
+.atlas__empty {
+  position: absolute;
+  inset: auto 1.2rem 1.1rem;
+  max-width: 34ch;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--ink-2);
+}
+.atlas__caption {
+  max-width: 70ch;
+  margin-top: 0.8rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.corpus__table {
+  margin-top: clamp(2.5rem, 7vh, 4rem);
+}
+.corpus__table h2 {
+  margin-bottom: 1rem;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.lib {
+  width: 100%;
+  min-width: 44rem;
+  font-size: 0.84rem;
+}
+.lib th,
+.lib td {
+  padding: 0.55rem 0.9rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: top;
+}
+.lib thead th {
+  border-bottom: 1px solid var(--ink);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.lib__title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+}
+.lib__file,
+.lib__mono {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}

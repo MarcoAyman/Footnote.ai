@@ -1,0 +1,202 @@
+/* Workspace view (route /app). Owned by the workspace builder from P5b on. */
+.ws-view {
+  padding: clamp(1rem, 3vh, 1.8rem) var(--gutter) clamp(2rem, 6vh, 3.5rem);
+  max-width: var(--page-max);
+  margin: 0 auto;
+}
+.ws {
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.ws-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+.ws-top__route {
+  color: var(--ink-3);
+}
+.ws-top__status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+  color: var(--ink-2);
+}
+.ws-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+}
+[data-provider='nvidia'] .ws-dot {
+  background: var(--seal);
+}
+.ws-ptabs {
+  display: none;
+}
+.ws-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 0.94fr);
+  height: min(49rem, calc(100vh - 10rem));
+  min-height: 34rem;
+}
+.ws-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-right: 1px solid var(--rule);
+}
+.ws-pane:last-child {
+  border-right: 0;
+}
+.ws-ctl {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.75rem 1.1rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8rem;
+}
+.ws-ctl .t-label {
+  margin-bottom: 0.3rem;
+}
+.ws-lbl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ws-lbl-row .t-label {
+  margin: 0;
+}
+.ws-sessions button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: calc(100% + 1rem);
+  margin: 0 -0.5rem;
+  padding: 0.32rem 0.5rem;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--ink-2);
+}
+.ws-sessions button[aria-current='true'] {
+  background: var(--paper-2);
+  color: var(--ink);
+  font-weight: 500;
+}
+.ws-muted {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+.ws-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ws-commentary {
+  position: relative;
+  padding: 1.3rem 1.1rem 1.6rem 4.1rem;
+}
+.ws-commentary > .fn-rn {
+  position: absolute;
+  left: 1rem;
+  top: 1.42rem;
+}
+.ws-commentary .fn-state {
+  border-top: 0;
+  padding-top: 0;
+}
+.ws-askbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 1.2rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+.ws-pane--evidence {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-2);
+  overflow: hidden;
+}
+.ws-ev-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 1.1rem 0.55rem 2rem;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+.ws-ev-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+.ws-ev-empty p {
+  max-width: 30ch;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-align: center;
+}
+.ws-pane--glass {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ws-tabs {
+  flex: 1;
+}
+.ws-stages {
+  padding: 0.3rem 1rem 1.4rem 0;
+}
+@media (max-width: 1040px) {
+  .ws-ptabs {
+    display: flex;
+    border-bottom: 1px solid var(--ink);
+  }
+  .ws-ptabs button {
+    flex: 1;
+    padding: 0.6rem 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .ws-ptabs button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .ws-body {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+  }
+  .ws-pane {
+    display: none;
+    border-right: 0;
+    overflow: visible;
+  }
+  .ws-body[data-pane='answer'] .ws-pane--answer,
+  .ws-body[data-pane='evidence'] .ws-pane--evidence,
+  .ws-body[data-pane='glass'] .ws-pane--glass {
+    display: flex;
+    flex-direction: column;
+  }
+  .ws-ev-empty {
+    min-height: 16rem;
+  }
+}

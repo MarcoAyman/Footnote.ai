@@ -1,0 +1,115 @@
+/* Proof view (route /proof). Owned by the proof builder from P5b on. */
+.proof-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  padding-bottom: clamp(3rem, 8vh, 5rem);
+}
+.proof__pending {
+  margin-top: 1.3rem;
+}
+.hashline {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 1.4rem;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+.hashline div {
+  display: flex;
+  gap: 0.5rem;
+}
+.hashline dt::after {
+  content: ':';
+}
+.hashline dd {
+  overflow-wrap: anywhere;
+}
+.proof__table {
+  padding-top: clamp(2.5rem, 7vh, 4.5rem);
+}
+.forest {
+  width: 100%;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.forest caption {
+  caption-side: bottom;
+  padding-top: 0.9rem;
+  text-align: left;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.forest th,
+.forest td {
+  padding: 0.62rem 0.8rem 0.62rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.forest thead th {
+  border-bottom: 1px solid var(--ink);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.forest tbody th {
+  font-family: var(--serif);
+  font-size: 1.02rem;
+}
+.forest .v {
+  font-family: var(--mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.forest .ci {
+  width: 34%;
+  min-width: 5rem;
+}
+.whisk {
+  position: relative;
+  display: block;
+  height: 1rem;
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+}
+.whisk i {
+  position: absolute;
+  top: 50%;
+  border-top: 1.5px solid var(--ink);
+}
+.whisk b {
+  position: absolute;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--seal);
+  transform: translate(-50%, -50%);
+}
+.whisk--none::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  border-top: 1px dashed var(--ink-3);
+}
+@media (max-width: 900px) {
+  .proof-grid {
+    grid-template-columns: 1fr;
+  }
+  .proof__table {
+    padding-top: 0;
+  }
+  .forest .ci {
+    display: none;
+  }
+}

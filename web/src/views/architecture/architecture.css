@@ -1,0 +1,193 @@
+/* Architecture view (route /architecture). Owned by the architecture builder from P5b on. */
+.arch-view {
+  padding-bottom: clamp(3rem, 8vh, 5rem);
+}
+.arch-toggle {
+  min-width: 17rem;
+}
+.arch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem minmax(0, 15rem);
+  align-items: stretch;
+}
+.machine {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 2.3rem 1.3rem 1.3rem;
+  border: 1.5px dashed var(--ink);
+}
+.machine__label {
+  position: absolute;
+  top: -0.72rem;
+  left: 1rem;
+  padding: 0 0.6rem;
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+.node {
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.82rem;
+  line-height: 1.42;
+  transition: opacity var(--dur);
+}
+.node b {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+}
+.node code {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.node--enc {
+  border-color: var(--green);
+}
+.node--enc code {
+  color: var(--green);
+}
+.node--wide {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.6rem;
+  border-style: dotted;
+}
+.node--wide b {
+  margin: 0;
+}
+[data-provider='nvidia'] .node--llm {
+  opacity: 0.45;
+}
+.wire {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 9rem;
+  padding: 0 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.wire::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed var(--rule);
+}
+[data-provider='nvidia'] .wire::before {
+  border-top: 2px solid var(--seal);
+}
+.wire::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid var(--seal);
+  border-right: 2px solid var(--seal);
+  transform: translateY(-55%) rotate(45deg);
+  opacity: 0;
+}
+[data-provider='nvidia'] .wire::after {
+  opacity: 1;
+}
+.wire p {
+  position: relative;
+  z-index: 1;
+  padding: 0.4rem 0;
+  background: var(--paper);
+}
+.wire p b {
+  display: block;
+  font-weight: 600;
+}
+[data-provider='nvidia'] .wire p b {
+  color: var(--seal);
+}
+.outside {
+  align-self: center;
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--rule);
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--ink-3);
+  transition:
+    border-color var(--dur),
+    color var(--dur);
+}
+.outside b {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-family: var(--serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+}
+[data-provider='nvidia'] .outside {
+  border-color: var(--seal);
+  color: var(--ink);
+}
+.arch-foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem 2.6rem;
+  margin-top: 2.4rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.arch-foot b {
+  display: block;
+  margin-bottom: 0.25rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .arch {
+    grid-template-columns: 1fr;
+  }
+  .machine {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wire {
+    min-height: 0;
+    margin-left: 1.5rem;
+    padding: 1.2rem 0 1.2rem 1.4rem;
+    border-left: 1px dashed var(--rule);
+  }
+  [data-provider='nvidia'] .wire {
+    border-left: 2px solid var(--seal);
+  }
+  .wire::before,
+  .wire::after {
+    display: none;
+  }
+  .arch-foot {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .machine {
+    grid-template-columns: 1fr;
+  }
+  .arch-toggle {
+    min-width: 0;
+    width: 100%;
+  }
+}
