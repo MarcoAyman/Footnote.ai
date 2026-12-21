@@ -274,3 +274,20 @@ ERROR_HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.MODEL_UNAVAILABLE: 503,
 }
 ERROR_ALT_STATUS: dict[ErrorCode, int] = {ErrorCode.VALIDATION_ERROR: 400, ErrorCode.FORBIDDEN: 400}
+
+
+# --- turns (5.2 Q9, 11.5) ------------------------------------------------------------------------
+
+
+class TurnOutcome(StrEnum):
+    """`Turn.outcome`: the Q9 result of a finished turn (None while running or when failed)."""
+
+    ANSWERED = "answered"
+    PARTIAL = "partial"
+    REFUSED = "refused"
+
+
+TURN_FINAL: frozenset[TurnStatus] = frozenset(
+    {TurnStatus.ANSWERED, TurnStatus.PARTIAL, TurnStatus.REFUSED, TurnStatus.FAILED}
+)
+"""Statuses that end polling (`GET /turns/{tid}`)."""
