@@ -35,7 +35,8 @@ function useActiveStep(list: RefObject<HTMLOListElement | null>) {
           setReached((r) => Math.max(r, n));
         }
       },
-      { rootMargin: '-48% 0px -48% 0px' },
+      // phones: the sticky stage covers the top third, so the reading band sits lower
+      { rootMargin: window.matchMedia?.('(max-width: 900px)').matches ? '-64% 0px -34% 0px' : '-48% 0px -48% 0px' },
     );
     el.querySelectorAll('li[data-n]').forEach((li) => io.observe(li));
     return () => io.disconnect();

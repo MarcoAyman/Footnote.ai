@@ -82,7 +82,9 @@ export function Sheet({ blocks, className }: { blocks: SheetBlock[]; className?:
             </span>
             {b.items.map((it, j) =>
               it.kind === 'h' ? (
-                <h4 key={j}>{it.text}</h4>
+                <p key={j} className="sh">
+                  {it.text}
+                </p>
               ) : it.kind === 'note' ? (
                 <p key={j} className="note">
                   {it.text}

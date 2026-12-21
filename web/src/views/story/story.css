@@ -210,7 +210,7 @@
   position: relative;
   transition: color 0.4s;
 }
-.sheet h4 {
+.sheet .sh {
   margin: 1.15em 0 0.55em;
   font: 600 1.04em/1.35 var(--serif);
 }
@@ -559,6 +559,7 @@
 .plate--arms,
 .plate--reply,
 .plate--refuse {
+  inset: -1px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -1015,7 +1016,8 @@
 
     padding: 1.2em 1.6em;
   }
-  .window .mn--s {
+  .window .mn--s,
+  [data-step='verify'] .window .mn--ok {
     display: none;
   }
   .plate--arms,

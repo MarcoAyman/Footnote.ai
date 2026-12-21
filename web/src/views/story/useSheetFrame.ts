@@ -49,7 +49,11 @@ export function frameFor(id: StepId, win: HTMLElement, sheet: HTMLElement): Fram
     const first = twins[0];
     const last = twins.at(-1);
     if (!first || !last) return TOP;
-    return fit(topIn(first, sheet) - 10, topIn(last, sheet) + last.offsetHeight + 10, 0.9);
+    const f = fit(topIn(first, sheet) - 10, topIn(last, sheet) + last.offsetHeight + 10, 0.9);
+    if (f.s >= 0.55) return f;
+    // a short window (phones): the three twins would be unreadably small, so show § 573c and its cut leaves instead
+    const sec = sheet.querySelector<HTMLElement>('.s[data-s="573c"]');
+    return sec ? { s: 1, ty: clamp(-topIn(sec, sheet) + 8, wh - h, 0), tx: 0 } : f;
   }
   const mark = sheet.querySelector<HTMLElement>('.s[data-s="573c"] .a[data-a="1"]');
   if (!mark) return TOP;
