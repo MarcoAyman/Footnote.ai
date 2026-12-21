@@ -152,5 +152,17 @@ def test_unsearchable_runs_triage_and_store_only(doc):
 
 
 def test_stub_stage_fails_as_internal_error(doc):
-    out = p.run_document(*doc(), config="c1")
+    # every real stage has landed: a fake stage still raising the stub's NotImplementedError stands in for one
+    f = Fakes()
+    f.fail["triage"] = NotImplementedError("stub body with Kündigungsfrist text")
+    ctx, sink = doc()
+    out = p.run_document(ctx, sink, config="c1", resolve=f.resolve)
     assert (out.status, out.failed_stage, out.error_code) == ("failed", "triage", "internal_error")
+    assert f.calls == ["triage"]
+    raw = (sink.doc_dir / "stage1.json").read_text()
+    assert "exception:NotImplementedError" in raw and "Kündigungsfrist" not in raw
+
+
+def test_real_triage_on_a_broken_pdf_fails_with_its_code(doc):
+    out = p.run_document(*doc(), config="c1")
+    assert (out.status, out.failed_stage, out.error_code) == ("failed", "triage", "pdf_broken")
