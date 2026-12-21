@@ -6,7 +6,9 @@
   whose Abs. 1 opens page 178 still counts).
 - Locator check: `pdftotext -enc UTF-8` reads the PDF (one call, pages split at form feeds, the same text as
   `-f p -l p` per page); a leaf passes when its first 60 non-space chars (whitespace-, hyphen- and
-  bracket-insensitive, superscripts stripped, NFKC) occur on its page_start or page_end. OCR leaves have no text layer
+  bracket-insensitive, superscripts stripped, NFKC) occur on its page_start or page_end; the key is the leaf's
+  opening line (the first of its first five lines with 20+ chars), since the next lines of a table, a form or a margin
+  note may follow another reading order in pdftotext. OCR leaves have no text layer
   to compare against and are not counted.
 """
 
@@ -20,8 +22,9 @@ from pathlib import Path
 from footnote.ingest.model import Chunk, NodeKind, ProbeResult, TreeResult
 
 _KEY_CHARS = 60
+_MIN_KEY = 20  # non-space chars of the opening line(s) compared, at most _KEY_CHARS
 _PDFTOTEXT_TIMEOUT_S = 300
-_DROP = str.maketrans("", "", "-‐‑‒–—\u00ad[]_¬")
+_DROP = str.maketrans("", "", "-‐‑‒–—\u00ad[]_¬|")
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 _SUP_DROP = str.maketrans("", "", _SUPERSCRIPTS)
 _DIGIT_DROP = str.maketrans("", "", "0123456789")
@@ -78,6 +81,17 @@ def _norm(text: str, digits: bool) -> str:
     return t.translate(_DIGIT_DROP) if digits else t
 
 
+def _opening(head: str) -> str:
+    """The leaf's opening line: the first of its first five lines with at least _MIN_KEY non-space chars (else the
+    longest of them). Lines are compared one at a time because pdftotext may put the next line of a table, a form
+    or a margin note in another reading order; the opening line itself it keeps."""
+    lines = [ln for ln in head.split("\n")[:5] if ln.strip()]
+    for ln in lines:
+        if len("".join(ln.split())) >= _MIN_KEY:
+            return ln
+    return max(lines, key=lambda ln: len("".join(ln.split())), default="")
+
+
 def pdf_pages_text(pdf_path: Path) -> list[str] | None:
     """Page texts from pdftotext (no shell, timeout); None when the tool fails."""
     try:
@@ -110,7 +124,7 @@ def locator_check(pdf_path: Path, chunks: list[Chunk], probe: ProbeResult) -> Pr
     ok = 0
     misses: list[int] = []
     for c in leaves:
-        head = c.text.split("\f", 1)[0]
+        head = _opening(c.text.split("\f", 1)[0])
         digits = any(ch in _SUPERSCRIPTS for ch in head)
         key = _norm(head, digits)[:_KEY_CHARS]
         if key and (key in page(c.page_start, digits) or key in page(c.page_end, digits)):

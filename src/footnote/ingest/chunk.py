@@ -49,7 +49,7 @@ from footnote.runs.stage import StageTimer
 from footnote.settings import Settings
 from footnote.types import StageStatus
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 
 INLINE = frozenset({NodeKind.SENTENCE, NodeKind.NUMBER, NodeKind.LETTER})
 LEAF_NODE_KINDS = frozenset({NodeKind.PARA, NodeKind.BLOCK, NodeKind.EDITORIAL, NodeKind.RN, NodeKind.TABLE})
@@ -460,6 +460,12 @@ def _leaves(ix: _Index) -> list[Leaf]:
             parts = (
                 _split(ix, idx, s, e, t, st.leaf_split_tokens) if t > st.leaf_split_tokens else [(s, e, None)]
             )
+            if t > st.leaf_hard_max_tokens:  # one Satz above the hard max: cut it at word boundaries
+                parts = [
+                    (hs, he, first if hs == ps else None)
+                    for ps, pe, first in parts
+                    for hs, he in _halve(ix, ps, pe, st.leaf_hard_max_tokens)
+                ]
             for ps, pe, first in parts:
                 a = anchors.model_copy()
                 f = set(flags)

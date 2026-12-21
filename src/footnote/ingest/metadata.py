@@ -29,7 +29,7 @@ from footnote.ingest.refs import cited_laws
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 
 _STAND_HEAD = re.compile(r"^(?:Stand|Status|Version information)\s*:\s*(?P<rest>.*)$")
 _STAND_MORE = re.compile(r"^(?:[a-zäöü(]|zuletzt|Hinweis|Neugefasst|last|The translation)")

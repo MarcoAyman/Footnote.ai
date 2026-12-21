@@ -54,7 +54,7 @@ from footnote.ingest.model import (
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 3  # bump when the output for the same input changes (resume fingerprint)
 
 SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 SUP_TO_DIGITS = str.maketrans(SUPERSCRIPTS, "0123456789")
@@ -399,6 +399,9 @@ def _title_ok(title: str | None) -> bool:
 # --- metadata block (page 1) -----------------------------------------------------------------------
 
 
+_NOT_HELD = frozenset({"EU", "EG", "EWG", "EC", "EEC", "EURATOM", "EGKS"})
+
+
 def _law_and_title(lines: list[Line], ctx_title: str | None) -> tuple[str, str | None]:
     """Held law abbreviation + title from the page-1 block (`Title` / `ABBR` / `Ausfertigungsdatum`).
 
@@ -427,9 +430,11 @@ def _law_and_title(lines: list[Line], ctx_title: str | None) -> tuple[str, str |
                 break
         break
     if not abbr and ctx_title:
-        m = re.search(r"\(([A-ZÄÖÜ][\w-]*[A-Z][\w-]*)\)", ctx_title)
-        if m:
-            abbr = m.group(1)
+        found = [
+            x for x in re.findall(r"\(([A-ZÄÖÜ][\w-]*[A-Z][\w-]*)\)", ctx_title) if x.upper() not in _NOT_HELD
+        ]
+        if found:
+            abbr = found[-1]  # "Datenschutz-Grundverordnung (EU) 2016/679 (DSGVO)" -> DSGVO
     return abbr, title or ctx_title
 
 
