@@ -80,8 +80,8 @@ export const workspaceCopy = {
   answeredBy: (where: string, model: string | null | undefined) => `answered ${where}${model ? ` · ${model}` : ''}`,
   where: { ollama: 'locally', nvidia: 'in the cloud' },
   refusal: {
-    'code:law_not_in_scope': 'refused by code · the law it names is not in your documents · no model called',
-    'code:no_evidence': 'refused by code · search found nothing close enough · no model called',
+    'code:law_not_in_scope': 'refused by code · the law it names is not in your documents · no answer generated',
+    'code:no_evidence': 'refused by code · search found nothing close enough · no answer generated',
     model: 'refused by the model · the passages do not cover the question',
     'verify:none_backed': 'refused after checking · no quote matched its page',
   },

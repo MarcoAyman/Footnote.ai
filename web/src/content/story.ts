@@ -128,7 +128,7 @@ export const steps: StoryStep[] = [
     id: 'refuse',
     code: 'Q2 → Q9',
     title: 'When the documents are silent, so is the answer',
-    text: 'The next question names § 242 StGB. Before any search, code checks the scope: no document in this session holds the StGB or cites it, so no page could carry a quote. **It is refused by code, and the request never reaches a model**, Local or Cloud. A wrong, confident answer costs a lawyer more than “not found”.',
+    text: 'The next question names § 242 StGB. Before any search, code checks the scope: no document in this session holds the StGB or cites it, so no page could carry a quote. **It is refused by code: no search runs and no answer is generated**, Local or Cloud (on a follow-up, only the short Q1 rewrite ran before the check). A wrong, confident answer costs a lawyer more than “not found”.',
     crumb: ['Welche Strafe droht …?', 'Q2 → Q9 · refused'],
   },
 ];
@@ -269,7 +269,7 @@ export const verifier = {
 /** Step 8: the refused question, where the pipeline stopped, and the four refusal reasons (Q9). */
 export const refusal = {
   question: 'Welche Strafe droht nach §\u00a0242 StGB für einen Diebstahl?',
-  stampReason: 'refused by code · before search · no model called',
+  stampReason: 'refused by code · before search · no answer generated',
   halt: [
     { code: 'Q0', name: 'Ask', text: 'language de · two documents in scope', state: 'ok' },
     { code: 'Q2', name: 'Filters', text: '§ 242 StGB: not held, not cited → refused', state: 'stop' },
