@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/banner.svg" alt="Footnote.ai: Nothing without a source" width="1280">
+</p>
+
 # Footnote.ai
 
 **Nothing without a source.** A local-first assistant for German law PDFs that answers only in sentences it can show you on the page, and says so when your documents are silent.
@@ -5,6 +9,14 @@
 [![CI](https://github.com/MarcoAyman/Footnote.ai/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB.svg)](pyproject.toml)
+
+<p align="center">
+  <a href="docs/media/footnote-demo.mp4">
+    <img src="docs/media/footnote-demo.gif" alt="Walkthrough preview: a German question about § 573c BGB is answered locally with footnote 1, the glass box fills in stage by stage, and the footnote opens BGB page 178 with the quoted sentence marked" width="960">
+  </a>
+</p>
+
+<p align="center"><sub>95 s walkthrough recorded from the live app on 127.0.0.1 (<a href="docs/media/footnote-demo.mp4">MP4</a>): the answer comes from the Local model (Ollama, qwen3.5:9b-16k), the § 242 StGB refusal from code.</sub></p>
 
 ![The workspace: a German question about a lease, answered with footnote 1. The footnote opens PDF page 2 of the lease with the quoted sentence marked; the glass box on the right shows the three search arms and the fused ranking.](docs/assets/workspace.png)
 
@@ -98,7 +110,7 @@ The test set `de_v1` has 200 questions over the 100-document corpus: dev 60 for 
 | All test runs | 3 runs, correctly cited 67–69 | — |
 | Refusals by reason | code 10, grade 6, model 11, verify 0 | — |
 
-Source: `docs/results/test_nvidia_20261221-195949_eval-test_f68abb35.json`, `docs/results/test_nvidia_20261221-201824_eval-test_a72f3f30.json`, `docs/results/test_nvidia_20261221-203701_eval-test_ee7ca339.json`.
+Source: `web/public/data/results/latest.json`, exported from `docs/results/test_nvidia_20261221-195949_eval-test_f68abb35.json`, `docs/results/test_nvidia_20261221-201824_eval-test_a72f3f30.json`, `docs/results/test_nvidia_20261221-203701_eval-test_ee7ca339.json`.
 
 ### Dev split (tuning only, never a headline)
 
@@ -137,9 +149,9 @@ Source: `docs/results/test_nvidia_20261221-195949_eval-test_f68abb35.json`, `doc
 | ![Architecture page: what runs on this machine and what may cross to the NVIDIA API, with the Local and Cloud switch](docs/assets/architecture.png) | ![Corpus page: the Paragraph Atlas, 28,296 leaves of the library on a 2-D map, coloured by document family](docs/assets/corpus.png) |
 | **Architecture.** The trust boundary, with the same Local / Cloud switch as the workspace. | **Corpus.** The library and the Paragraph Atlas: every leaf on a 2-D map of its meaning. |
 
-![Proof page: headline measures with their definitions; values stay "—" until the test runs are exported](docs/assets/proof.png)
+![Proof page: the headline measures of the median NVIDIA test run (MRR@10 0.658, correctly cited 61.6%, refusal accuracy 96.4%) with their intervals; the Local column shows "—"](docs/assets/proof.png)
 
-<sub>**Proof.** The proof page reads the same results files as the table above and shows "—" until a test run exists.</sub>
+<sub>**Proof.** The proof page reads the snapshot `make export` writes from the same results files as the table above: the median of the three NVIDIA test runs, with its 95% intervals. Local has no test run yet, so its cells show "—".</sub>
 
 ## Quick start
 

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Footnote.ai: Nothing without a source">
+  <!-- Colours from web/src/design/tokens.css: paper, sheet, ink, seal red, verified green, archive blue-grey. -->
+  <rect width="1280" height="320" rx="14" fill="#f5f2ea"/>
+  <rect x="10" y="10" width="1260" height="300" rx="9" fill="none" stroke="#15171c" stroke-opacity="0.2" stroke-width="1.5"/>
+
+  <!-- name and line -->
+  <text x="64" y="128" font-family="'Source Serif 4', 'Source Serif Pro', Georgia, 'Times New Roman', serif" font-size="78" font-weight="700" fill="#15171c" letter-spacing="-1.5">Footnote.ai<tspan dx="4" dy="-36" font-size="34" fill="#a8231b" letter-spacing="0">1</tspan></text>
+  <text x="66" y="182" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="34" font-style="italic" fill="#15171c">Nothing without a source.</text>
+  <rect x="66" y="206" width="56" height="3" fill="#a8231b"/>
+  <g font-family="'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace" font-size="15" fill="#4a5a6a">
+    <text x="66" y="244">local-first RAG for German law PDFs</text>
+    <text x="66" y="266">every claim quoted, page-marked, checked by code</text>
+  </g>
+
+  <!-- the statute sheet with the marked sentence -->
+  <g transform="translate(742,46)">
+    <rect x="3" y="5" width="350" height="228" fill="#15171c" fill-opacity="0.08"/>
+    <rect width="350" height="228" fill="#fcfaf5" stroke="#15171c" stroke-opacity="0.12"/>
+    <g fill="#62656d" fill-opacity="0.32">
+      <rect x="26" y="24" width="250" height="5"/><rect x="26" y="36" width="190" height="5"/>
+    </g>
+    <text x="26" y="66" font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13.5" font-weight="700" fill="#15171c">§ 573c Fristen der ordentlichen Kündigung</text>
+    <rect x="22" y="76" width="306" height="42" fill="#a8231b" fill-opacity="0.13"/>
+    <text font-family="'Source Serif 4', Georgia, 'Times New Roman', serif" font-size="13" fill="#15171c">
+      <tspan x="26" y="93" textLength="296" lengthAdjust="spacingAndGlyphs">(1) Die Kündigung ist spätestens am dritten Werktag eines</tspan>
+      <tspan x="26" y="111" textLength="296" lengthAdjust="spacingAndGlyphs">Kalendermonats zum Ablauf des übernächsten Monats zulässig.</tspan>
+    </text>
+    <path d="M26 115 H324" stroke="#a8231b" stroke-width="1.6"/>
+    <g fill="#62656d" fill-opacity="0.32">
+      <rect x="26" y="134" width="296" height="5"/><rect x="26" y="146" width="280" height="5"/><rect x="26" y="158" width="210" height="5"/>
+      <rect x="26" y="178" width="300" height="5"/><rect x="26" y="190" width="262" height="5"/><rect x="26" y="202" width="150" height="5"/>
+    </g>
+  </g>
+
+  <!-- the footnote thread from the answer's footnote to the margin note -->
+  <path d="M676 248 C716 248 716 142 756 142" fill="none" stroke="#15171c" stroke-width="1.4"/>
+  <circle cx="757" cy="142" r="3" fill="#15171c"/>
+  <rect x="650" y="236" width="24" height="24" rx="2" fill="#a8231b"/>
+  <text x="662" y="254" text-anchor="middle" font-family="'IBM Plex Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#fcfaf5">1</text>
+
+  <!-- margin note -->
+  <g font-family="'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace">
+    <path d="M1112 118 H1250" stroke="#a8231b" stroke-width="1.2"/>
+    <text x="1112" y="140" font-size="14" font-weight="700" fill="#a8231b">§ 573c BGB</text>
+    <text x="1112" y="160" font-size="13" fill="#a8231b">p. 178</text>
+    <text x="1112" y="186" font-size="12.5" fill="#1e6b47">✓ quote verified</text>
+  </g>
+</svg>
