@@ -20,7 +20,7 @@ help:
 	@printf '  %-18s %s\n' 'lexicon' 'rebuild config/lexicon.yaml'
 	@printf '  %-18s %s\n' 'ingest-library' 'build the index'
 	@printf '  %-18s %s\n' 'demo' 'load demo session'
-	@printf '  %-18s %s\n' 'dev' 'API + worker'
+	@printf '  %-18s %s\n' 'dev' 'API (127.0.0.1:8040) + worker'
 	@printf '  %-18s %s\n' 'web-dev' 'Vite dev server'
 	@printf '  %-18s %s\n' 'probe' 'provider probe'
 	@printf '  %-18s %s\n' 'ask' 'stateless ask'
@@ -59,7 +59,8 @@ hooks:
 	git config core.hooksPath .githooks
 
 models:
-	@echo "make models: not built yet (phase P2)" >&2; exit 1
+	@test -f scripts/ollama_models.sh || { echo "make models: not built yet (phase P1b)" >&2; exit 1; }
+	bash scripts/ollama_models.sh
 
 up:
 	$(COMPOSE) up -d --wait
@@ -68,7 +69,7 @@ down:
 	$(COMPOSE) down
 
 migrate:
-	@echo "make migrate: not built yet (phase P1a)" >&2; exit 1
+	uv run python -m footnote db migrate
 
 fetch-data:
 	uv run --no-project python scripts/data_fetch.py fetch $(if $(DATASET_SRC),--src "$(DATASET_SRC)")
@@ -80,61 +81,72 @@ mirror:
 	uv run scripts/mirror.py
 
 lexicon:
-	@echo "make lexicon: not built yet (phase P2)" >&2; exit 1
+	@echo "make lexicon: not built yet (phase P4)" >&2; exit 1
 
 ingest-library:
-	@echo "make ingest-library: not built yet (phase P2)" >&2; exit 1
+	uv run python -m footnote ingest library --index $(or $(INDEX),all)
 
 demo:
-	@echo "make demo: not built yet (phase P4)" >&2; exit 1
+	uv run python -m footnote demo
 
+# API (uvicorn on 127.0.0.1:8040, one worker process; host/port from config/settings.yaml) + job worker.
+# Ctrl-C stops both.
 dev:
-	@echo "make dev: not built yet (phase P1b)" >&2; exit 1
+	@trap 'kill $$(jobs -p) 2>/dev/null' INT TERM EXIT; \
+	uv run python -m footnote serve & \
+	uv run python -m footnote worker & \
+	wait
 
 web-dev:
 	@echo "make web-dev: not built yet (phase P5)" >&2; exit 1
 
 probe:
-	@echo "make probe: not built yet (phase P1b)" >&2; exit 1
+	uv run python -m footnote llm probe
 
 ask:
-	@echo "make ask: not built yet (phase P4)" >&2; exit 1
+	@test -n "$(Q)" || { echo 'usage: make ask Q="..." [PROVIDER=auto|ollama|nvidia]' >&2; exit 2; }
+	uv run python -m footnote ask "$(Q)" $(if $(PROVIDER),--provider $(PROVIDER))
 
 eval:
-	@echo "make eval: not built yet (phase P7)" >&2; exit 1
+	@test -n "$(SPLIT)" || { echo 'usage: make eval SPLIT=dev|test [PROVIDER=ollama|nvidia]' >&2; exit 2; }
+	uv run python -m footnote eval run --split $(SPLIT) $(if $(PROVIDER),--provider $(PROVIDER))
 
 tune:
-	@echo "make tune: not built yet (phase P7)" >&2; exit 1
+	uv run python -m footnote eval tune
 
 rescore:
-	@echo "make rescore: not built yet (phase P7)" >&2; exit 1
+	@test -n "$(RUN)" || { echo 'usage: make rescore RUN=<run id or dir>' >&2; exit 2; }
+	uv run python -m footnote eval rescore --run $(RUN)
 
 ingest-repro:
-	@echo "make ingest-repro: not built yet (phase P8)" >&2; exit 1
+	uv run python -m footnote eval repro --level ingest
 
 retrieval-repro:
-	@echo "make retrieval-repro: not built yet (phase P8)" >&2; exit 1
+	uv run python -m footnote eval repro --level retrieval
 
 eval-repro:
-	@echo "make eval-repro: not built yet (phase P8)" >&2; exit 1
+	uv run python -m footnote eval repro --level eval $(if $(PROVIDER),--provider $(PROVIDER))
 
 gpu-check:
-	@echo "make gpu-check: not built yet (phase P7)" >&2; exit 1
+	uv run python -m footnote gpu check
 
 readme:
-	@echo "make readme: not built yet (phase P9)" >&2; exit 1
+	uv run python -m footnote readme
 
 export:
-	@echo "make export: not built yet (phase P5)" >&2; exit 1
+	uv run python -m footnote export
 
+# Everything except integration and live tests (markers are applied by directory in tests/conftest.py).
 test:
-	uv run pytest tests/unit -q
+	uv run pytest -q -m "not integration and not live"
 
+# Needs `make up`; skips (does not fail) when Postgres is unreachable.
 test-integration:
-	@echo "make test-integration: not built yet (phase P1a)" >&2; exit 1
+	uv run pytest -q -m integration $$(for d in tests/integration tests/crypto tests/security; do [ -d $$d ] && echo $$d; done)
 
 test-live:
-	@echo "make test-live: not built yet (phase P4)" >&2; exit 1
+	@test -d tests/live || { echo "make test-live: no live tests yet" >&2; exit 1; }
+	FOOTNOTE_LIVE=1 uv run pytest -q -m live tests/live
 
 lint:
 	uv run ruff check . && uv run ruff format --check .
