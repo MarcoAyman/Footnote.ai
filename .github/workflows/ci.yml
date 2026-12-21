@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
 
-# The `integration` job (P1) and the `web` job (P5) are added when those phases land.
+# The `web` job (P5) is added when that phase lands.
 
 permissions:
   contents: read
@@ -24,6 +24,36 @@ jobs:
       - run: make lint
       - run: make test
 
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_USER: footnote
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: footnote
+        ports:
+          - 127.0.0.1:54121:5432
+        options: >-
+          --health-cmd "pg_isready -U footnote" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install Python and dependencies (core + dev, no torch)
+        run: |
+          uv python install 3.12
+          uv sync --frozen --group dev
+      - name: Write a CI-only .env (throwaway values, never a real key)
+        run: |
+          umask 077
+          {
+            echo "POSTGRES_USER=footnote"
+            echo "POSTGRES_PASSWORD=ci-only-throwaway"
+            echo "POSTGRES_DB=footnote"
+            echo "FOOTNOTE_MASTER_KEY=$(python3 -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')"
+          } > .env
+      - run: make test-integration
   security:
     runs-on: ubuntu-latest
     steps:
