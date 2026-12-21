@@ -1,0 +1,1 @@
+{"body":{"compacting":false,"context_budget_tokens":6000,"full_turns":[1,2],"line":0.7,"line_lowered":false,"line_tokens":11469,"notes":[],"projected_tokens":6492,"provider":"ollama","room_tokens":14336,"session_id":"7601e635-98c3-4087-841f-4ee046ef046e","window_tokens":16384},"method":"GET","path":"/api/v1/sessions/7601e635-98c3-4087-841f-4ee046ef046e/memory","status":200}

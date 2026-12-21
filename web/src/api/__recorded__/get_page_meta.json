@@ -1,0 +1,1 @@
+{"body":{"box_precision":"word","boxes":[{"chunk_id":"fe00d499:00008","h":0.014574,"page":1,"w":0.379384,"x":0.078837,"y":0.38505}],"document_id":"fe00d499-0906-467f-a96d-d839b866bd12","height":841.89,"page":1,"printed_page":"1","width":595.28},"method":"GET","path":"/api/v1/documents/fe00d499-0906-467f-a96d-d839b866bd12/pages/1/meta","status":200}
