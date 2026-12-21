@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: help env sync hooks models up down migrate fetch-data verify-data mirror lexicon ingest-library demo dev web-dev probe ask eval tune rescore ingest-repro retrieval-repro eval-repro gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
+.PHONY: help env sync hooks models tokenizer docling-models up down migrate fetch-data verify-data mirror lexicon ingest-library demo dev web-dev probe ask eval tune rescore ingest-repro retrieval-repro eval-repro gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
 
 .DEFAULT_GOAL := help
 
@@ -11,6 +11,8 @@ help:
 	@printf '  %-18s %s\n' 'sync' 'uv sync --frozen (core + ingest + dev)'
 	@printf '  %-18s %s\n' 'hooks' 'set core.hooksPath to .githooks'
 	@printf '  %-18s %s\n' 'models' 'pull and create Ollama models'
+	@printf '  %-18s %s\n' 'tokenizer' 'fetch the pinned chat tokenizer (chunk tokens, memory)'
+	@printf '  %-18s %s\n' 'docling-models' 'download the pinned Docling models to data/models/docling'
 	@printf '  %-18s %s\n' 'up' 'start Postgres and wait until healthy'
 	@printf '  %-18s %s\n' 'down' 'stop Postgres (volume kept)'
 	@printf '  %-18s %s\n' 'migrate' 'apply DB migrations'
@@ -61,6 +63,13 @@ hooks:
 models:
 	@test -f scripts/ollama_models.sh || { echo "make models: not built yet (phase P1b)" >&2; exit 1; }
 	bash scripts/ollama_models.sh
+
+tokenizer:
+	uv run python scripts/fetch_tokenizer.py
+
+docling-models:
+	@test -f scripts/docling_models.py || { echo "make docling-models: not built yet (phase P2-A)" >&2; exit 1; }
+	uv run python scripts/docling_models.py
 
 up:
 	$(COMPOSE) up -d --wait

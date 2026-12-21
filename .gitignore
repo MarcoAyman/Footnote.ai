@@ -12,6 +12,7 @@ data/corpus/
 data/blobs/
 data/keystore/
 data/models/
+data/atlas/
 eval/private/
 # test-set split files stay private until the P8 public-text review
 eval/testset/de_v1/

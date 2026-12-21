@@ -7,11 +7,13 @@
 
 paths:
   data_dir: data                              # root of local data; tunable
-  corpus_dir: data/corpus/de                  # library PDFs fetched by `make fetch-data` (12.2); frozen
+  corpus_dir: data/corpus                     # library PDFs fetched by `make fetch-data`; manifest `path` (DE/...) is relative to it (12.2); frozen
   blobs_dir: data/blobs                       # encrypted session uploads <doc_id>.pdf.enc (9.1); tunable
   models_dir: data/models                     # pinned offline model files (Docling revisions, tokenizer); tunable
   manifest_path: data/manifest/corpus_de.csv  # corpus manifest with sha256 + licence (12.1); frozen
+  profile_path: data/profile/PROFILE.md       # family table (section 1): doc key -> F1-F12 for library ingest (5.1); frozen
   runs_dir: runs                              # run records <run_id>/stageN-<name>/ (5, 10.7); tunable
+  atlas_dir: data/atlas                       # atlas.bin + atlas_index.json + umap.pkl of the last library ingest (I9, 11.5); tunable
   migrations_dir: db/migrations               # forward-only SQL migrations (6); frozen
   prompts_dir: config/prompts                 # answer/memory/draft/judge prompts (P4, P3); frozen once tuned
   lexicon_path: config/lexicon.yaml           # law abbreviation lexicon (Q2); frozen after `make lexicon`
@@ -135,15 +137,28 @@ ingest:
   doc_time_limit_s: 1800    # 30-minute per-document limit (4.5); frozen
   docling_device: cpu       # deterministic, no Blackwell torch risk (4.2, cut C5); frozen
   ocr_languages: [de, en]   # Docling's own OCR engine (Fable M6); frozen
+  docling_artifacts_dir: data/models/docling  # pinned Docling model files, offline (4.2); recorded in convert.json; frozen
+  ocr_engine: rapidocr      # Docling's bundled OCR engine (no system tesseract needed) (Fable M6); frozen
+  triage_skip_max_chars: 5  # page with fewer chars and no image -> lane skip (blank) (I1); frozen at P2 values
+  triage_text_min_chars: 40 # fewer extractable chars (with an image) -> lane ocr (I1); frozen at P2 values
+  triage_min_printable: 0.95  # printable-char ratio below this -> broken text layer -> ocr (I1); frozen at P2 values
+  triage_min_wordlike: 0.6  # share of word-like tokens below this -> broken text layer -> ocr (I1); frozen at P2 values
+  triage_ocr_min_image_cover: 0.5  # image covers this share of the page and text is thin -> ocr (I1); frozen at P2 values
   probe_min_share: 0.99     # section probe below this on a statute -> warn (I6, P2 gate); frozen
+  locator_min_share: 0.99   # leaves found by pdftotext on their reported page, below -> warn (I6); frozen
   coverage_gap_warn: 0.005  # chunk coverage gap above 0.5% -> warn (I5); frozen
   atlas_random_state: 7     # UMAP seed (I9); frozen
   atlas_n_jobs: 1           # UMAP single-threaded for determinism (I9); frozen
+  atlas_n_neighbors: 15     # UMAP n_neighbors (I9); frozen
+  atlas_min_dist: 0.1       # UMAP min_dist (I9); frozen
+  atlas_metric: cosine      # vectors are normalised (I9); frozen
 
 chunking:
   parent_cap_tokens: 900    # parents capped and windowed around the leaf (0.2 #4, I5); frozen
   generic_words: 300        # generic chunk size in words (5.1 F5-F11); frozen
   generic_overlap_words: 50 # generic chunk overlap (5.1); frozen
+  leaf_split_tokens: 600    # leaves above this are split at Satz boundaries (5.1 F1); frozen at P2 values
+  leaf_hard_max_tokens: 2000  # a leaf above this after splitting -> chunk stage failed (a bug) (I5); frozen
   header_plus_leaf_max_tokens: 8000  # hard leaf max + contextual header stays under this (5.1 unit test); frozen
 
 retrieval:
@@ -175,7 +190,10 @@ memory:
   trigger_override_tokens: null  # test/demo-only lower line; the UI labels it whenever set (8); tunable
   note_provider: ollama     # notes always local (D13); frozen
   note_reply_max_words: 60  # reply_gave cap in a note (8); frozen
-  tokenizer_path: data/models/qwen3.5/tokenizer.json  # pinned offline tokenizer for estimates (8); frozen
+  tokenizer_path: data/models/qwen3.5/tokenizer.json  # pinned offline tokenizer: estimates (8) + chunk tokens (I5); frozen
+  tokenizer_repo: Qwen/Qwen3.5-9B  # source of tokenizer.json, fetched by `make tokenizer`; frozen
+  tokenizer_revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a  # pinned commit; frozen
+  tokenizer_sha256: 5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42  # checked on fetch; frozen
   estimate_factor: 1.1      # safety factor on tokenizer estimates (8); frozen
 
 crypto:

@@ -38,7 +38,9 @@ class PathsSettings(_Model):
     blobs_dir: str
     models_dir: str
     manifest_path: str
+    profile_path: str
     runs_dir: str
+    atlas_dir: str
     migrations_dir: str
     prompts_dir: str
     lexicon_path: str
@@ -151,16 +153,29 @@ class IngestSettings(_Model):
     doc_time_limit_s: int = Field(gt=0)
     docling_device: Literal["cpu"]
     ocr_languages: tuple[str, ...]
+    docling_artifacts_dir: str
+    ocr_engine: Literal["rapidocr"]
+    triage_skip_max_chars: int = Field(ge=0)
+    triage_text_min_chars: int = Field(ge=0)
+    triage_min_printable: float = Field(ge=0, le=1)
+    triage_min_wordlike: float = Field(ge=0, le=1)
+    triage_ocr_min_image_cover: float = Field(ge=0, le=1)
     probe_min_share: float = Field(ge=0, le=1)
+    locator_min_share: float = Field(ge=0, le=1)
     coverage_gap_warn: float = Field(ge=0, le=1)
     atlas_random_state: int
     atlas_n_jobs: int = Field(ge=1)
+    atlas_n_neighbors: int = Field(ge=2)
+    atlas_min_dist: float = Field(ge=0)
+    atlas_metric: Literal["cosine"]
 
 
 class ChunkingSettings(_Model):
     parent_cap_tokens: int = Field(gt=0)
     generic_words: int = Field(gt=0)
     generic_overlap_words: int = Field(ge=0)
+    leaf_split_tokens: int = Field(gt=0)
+    leaf_hard_max_tokens: int = Field(gt=0)
     header_plus_leaf_max_tokens: int = Field(gt=0)
 
 
@@ -202,6 +217,9 @@ class MemorySettings(_Model):
     note_provider: Literal["ollama"]
     note_reply_max_words: int = Field(gt=0)
     tokenizer_path: str
+    tokenizer_repo: str
+    tokenizer_revision: str
+    tokenizer_sha256: str
     estimate_factor: float = Field(ge=1)
 
 
