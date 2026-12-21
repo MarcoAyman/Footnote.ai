@@ -14,7 +14,11 @@ dependencies = [
     "httpx",
     "cryptography",
     "numpy",
+    "python-multipart",
 ]
+
+[project.scripts]
+footnote = "footnote.cli:main"
 
 [project.optional-dependencies]
 ingest = ["docling", "pypdfium2", "umap-learn", "torch"]
@@ -45,3 +49,8 @@ target-version = "py312"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--import-mode=importlib"
+markers = [
+    "integration: needs the running Postgres (auto-applied under tests/integration; skipped when unreachable)",
+    "live: real provider calls (auto-applied under tests/live; skipped unless FOOTNOTE_LIVE=1)",
+]
