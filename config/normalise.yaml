@@ -8,12 +8,16 @@ steps:
   furniture: {limit: 0.25}     # remove running headers, footers and page numbers
   spaces: {limit: 0.05}        # no-break/thin spaces -> " ", zero-width chars removed, runs of spaces -> one
   soft_hyphen: {limit: 0.02}   # U+00AD removed; at a line end the two lines are joined
-  ligatures: {limit: 0.02}     # U+FB00-FB06 -> ff fi fl ffi ffl st
+  ligatures: {limit: 0.02}     # U+FB00-FB06 -> ff fi fl ffi ffl st, plus glyph_map below
   nfc: {limit: 0.02}           # Unicode NFC
   nb_hyphen: {limit: 0.02}     # U+2011 -> "-"
   superscript: {limit: 0.02}   # Satz markers as superscript digits glued to the sentence start (P10)
   blanks: {limit: 0.02}        # "___" (3+) -> "[___]" (P10)
   dehyphenate: {limit: 0.02}   # "Verwal-" + "tung" -> "Verwaltung" at line ends (also "¬")
+
+# Broken-font glyphs mapped by the ligatures step (one source char each): Calibri's "ti", "tt" and "tti" ligatures
+# without a proper Unicode mapping come out of the text layer as U+019F, U+01A9 and U+01AB (seen in C15).
+glyph_map: {"\u019F": "ti", "\u01A9": "tt", "\u01AB": "tti"}
 
 # Running furniture: an element in the top or bottom band of a page whose text (digits masked) repeats on at least
 # `furniture_min_share` of the pages (and on at least `furniture_min_pages` pages) is a running header/footer.

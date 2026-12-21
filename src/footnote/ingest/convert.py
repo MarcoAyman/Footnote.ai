@@ -12,6 +12,7 @@ stage detail and `rec.output` only.
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -33,8 +34,9 @@ from footnote.ingest.triage import open_pdf
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 3  # bump when the output for the same input changes (resume fingerprint)
 DEADLINE_EVERY = 25  # text-lane pages between deadline checks
+_SURROGATE = re.compile("[\ud800-\udfff]")  # pdfium hands out UTF-16 halves of astral glyphs one by one
 DOCLING_RANGE_MAX = 16  # pages per Docling call: bounds memory and the time between deadline checks
 
 
@@ -82,6 +84,7 @@ def _text_lane(ctx: DocContext, pdf, pages: list[int], st: _State, origin: Lane)
         try:
             st.elements[p] = text_lane.page_elements(page_glyphs(pdf, p))
             st.final[p] = Lane.TEXT
+            st.errors.discard(p)
         except Exception as exc:  # noqa: BLE001 - the next lane reads the page; never the message
             st.errors.add(p)
             failed.append(p)
@@ -115,6 +118,15 @@ def _docling_lane(ctx: DocContext, dl, pages: list[int], st: _State, lane: Lane)
     return failed
 
 
+def _clean(el: Element) -> Element:
+    """Lone surrogates -> U+FFFD (one char for one: word offsets stay valid); they cannot be encoded as UTF-8."""
+    text = _SURROGATE.sub("\ufffd", el.text)
+    font = _SURROGATE.sub("\ufffd", el.font) if el.font else el.font
+    if text == el.text and font == el.font:
+        return el
+    return el.model_copy(update={"text": text, "font": font})
+
+
 def convert(ctx: DocContext, rec: StageTimer, triage: TriageResult) -> ConvertResult:
     """A lane error falls to the next lane (note lane_fallback); an empty page is listed (empty_page). Docling runs
     with TMPDIR=ctx.workdir and models from ingest.docling_artifacts_dir; call ctx.check_deadline() between pages."""
@@ -144,8 +156,14 @@ def convert(ctx: DocContext, rec: StageTimer, triage: TriageResult) -> ConvertRe
         if ocr:
             t0 = time.perf_counter()
             if dl is not None:
-                for p in _docling_lane(ctx, dl, sorted(set(ocr)), st, Lane.OCR):
+                layer = set(layout)  # pages with a text layer: the text lane is their last resort
+                lost = _docling_lane(ctx, dl, sorted(set(ocr)), st, Lane.OCR)
+                for p in lost:
                     st.elements[p], st.final[p] = [], Lane.OCR
+                last = [p for p in lost if p in layer]
+                for p in last:
+                    st.fallback(p, Lane.OCR, Lane.TEXT, "text_layer")
+                _text_lane(ctx, pdf, last, st, Lane.OCR)
             else:
                 for p in sorted(set(ocr)):
                     st.fallback(p, Lane.OCR, None, "docling_unavailable")
@@ -171,7 +189,7 @@ def convert(ctx: DocContext, rec: StageTimer, triage: TriageResult) -> ConvertRe
                 empty=not has_text,
             )
         )
-        elements.extend(els)
+        elements.extend(_clean(e) for e in els)
     if not any(e.text.strip() for e in elements):
         raise IngestFailure(IngestError.CONVERT_FAILED if st.errors else IngestError.EMPTY_DOCUMENT)
 

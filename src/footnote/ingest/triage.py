@@ -36,7 +36,7 @@ from footnote.ingest.model import (
 from footnote.runs.stage import StageTimer
 from footnote.settings import IngestSettings
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 
 WORDLIKE_MIN_TOKENS = 10
 NO_IMAGE_COVER = 0.01  # below this share the page has no image
@@ -100,7 +100,11 @@ def _image_cover(page: pdfium.PdfPage, chars: int, text_min: int) -> float:
 
 
 def _columns(page_rows: list[Row], width: float) -> int:
-    """1 + the number of gutters: empty vertical strips with enough rows on both sides."""
+    """1 + the number of gutters: empty vertical strips with enough rows on both sides.
+
+    Coverage is per glyph (ink), not per segment: two columns whose gutter is narrower than the segment gap merge
+    into one segment per row, and the segment's extent would hide the gutter (the text lane then interleaves them).
+    """
     n = len(page_rows)
     if n < COLUMN_MIN_ROWS or width <= 0:
         return 1
@@ -109,7 +113,9 @@ def _columns(page_rows: list[Row], width: float) -> int:
     for r in page_rows:
         hit = np.zeros(bins, dtype=bool)
         for s in r.segments:
-            hit[int(max(s.x0, 0) // GUTTER_BIN) : int(min(s.x1, width) // GUTTER_BIN) + 1] = True
+            for g in s.glyphs:
+                if not g.space:
+                    hit[int(max(g.x0, 0) // GUTTER_BIN) : int(min(g.x1, width) // GUTTER_BIN) + 1] = True
         cov += hit
     lo, hi = int(0.15 * width / GUTTER_BIN), int(0.85 * width / GUTTER_BIN)
     empty = cov <= GUTTER_MAX_SHARE * n

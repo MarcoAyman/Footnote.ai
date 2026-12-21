@@ -301,9 +301,32 @@ def _segments(glyphs: list[Glyph], grp: dict) -> list[Segment]:
     return [s for s in segs if s.text.strip()]
 
 
+def _neighbours(glyphs: list[Glyph]) -> list[Glyph | None]:
+    """Per glyph the nearest non-digit ink glyph of the segment (previous on a tie), or None."""
+    letters = [i for i, g in enumerate(glyphs) if not g.space and not g.ch.isdigit()]
+    out: list[Glyph | None] = []
+    j = 0
+    for i in range(len(glyphs)):
+        while j + 1 < len(letters) and abs(letters[j + 1] - i) < abs(letters[j] - i):
+            j += 1
+        out.append(glyphs[letters[j]] if letters else None)
+    return out
+
+
+def _is_super(g: Glyph, ref: Glyph | None, size: float, base: float) -> bool:
+    """A digit smaller than and raised above its neighbouring letters (else the row): a superscript. A digit set
+    like the letters next to it (a street number in a letterhead, "Seite 5" in a small header) is not."""
+    if not (g.ch.isdigit() and g.ch.isascii()):
+        return False
+    if ref is not None:
+        size, base = ref.size or size, ref.base
+    return g.size <= SUPER_MAX_SIZE * size and base - g.base >= SUPER_MIN_RAISE * size
+
+
 def _text(seg: Segment, grp: dict) -> None:
     """Element text of a segment: one space per gap, superscript digits as Unicode superscripts."""
     size, base = grp["size"] or 1.0, grp["base"]
+    near = _neighbours(seg.glyphs)
     parts: list[str] = []
     spans: list[tuple[int, int, int]] = []
     pos = 0
@@ -318,12 +341,7 @@ def _text(seg: Segment, grp: dict) -> None:
             pos += 1
         pending_space = False
         ch = g.ch
-        if (
-            ch.isdigit()
-            and ch.isascii()
-            and g.size <= SUPER_MAX_SIZE * size
-            and base - g.base >= SUPER_MIN_RAISE * size
-        ):
+        if _is_super(g, near[idx], size, base):
             ch = ch.translate(SUPERSCRIPT_DIGITS)
         parts.append(ch)
         spans.append((pos, pos + len(ch), idx))

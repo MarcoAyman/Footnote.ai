@@ -147,3 +147,17 @@ def test_password_maps_to_pdf_encrypted(monkeypatch):
     with pytest.raises(m.IngestFailure) as e:
         tr.open_pdf(b"%PDF")
     assert e.value.code is m.IngestError.PDF_ENCRYPTED and str(e.value) == "pdf_encrypted"
+
+
+def test_narrow_gutter_columns_are_found_from_glyphs(settings):
+    from footnote.ingest.lanes.pdfium_pages import page_glyphs, rows
+
+    left = ["Linke Spalte mit Text"] * 30
+    probe = tr.open_pdf(g.make_pdf([g.lines(left)]))
+    x1 = max(s.x1 for r in rows(page_glyphs(probe, 1)) for s in r.segments)
+    right = ["Rechte Spalte Text"] * 30
+    pdf = tr.open_pdf(g.make_pdf([g.lines(left) + g.lines(right, x=x1 + 12)]))  # gutter < the segment gap
+    page_rows = rows(page_glyphs(pdf, 1))
+    assert all(len(r.segments) == 1 for r in page_rows)  # each row is one merged segment
+    t = tr.page_triage(pdf, 1, settings.ingest)
+    assert t.columns == 2 and t.lane is m.Lane.LAYOUT

@@ -202,3 +202,16 @@ def test_deterministic(cfg):
     a, _ = _run(cfg, els)
     b, _ = _run(cfg, els)
     assert a.model_dump_json() == b.model_dump_json()
+
+
+def test_broken_ti_glyph_and_letterhead_superscripts(cfg):
+    els = [
+        _el(1, 0, "Die PosiƟon im commiƩee wird sorgfälƟg seƫngs geprüft."),
+        _el(1, 1, "HAUSANSCHRIFT Wilhelmstraße ⁹⁷ TEL 030"),
+        _el(1, 2, "Erster Satz gilt. ² Zweiter Satz gilt."),
+    ]
+    res, _ = _run(cfg, els)
+    assert res.elements[0].text == "Die Position im committee wird sorgfältig settings geprüft."
+    assert res.elements[1].text == "HAUSANSCHRIFT Wilhelmstraße ⁹⁷ TEL 030"  # not glued to "TEL"
+    assert res.elements[2].text == "Erster Satz gilt. ²Zweiter Satz gilt."
+    _words_ok(res)

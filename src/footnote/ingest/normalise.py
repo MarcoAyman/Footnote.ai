@@ -39,7 +39,7 @@ from footnote.ingest.model import (
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 
 SAMPLES = 3
 SAMPLE_CONTEXT = 24
@@ -53,7 +53,9 @@ _LIGATURE_RE = re.compile("[" + "".join(LIGATURES) + "]")
 _SPACE_RE = re.compile(r"[\u00a0\u2000-\u200a\u202f\u205f\u3000\t]")
 _ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
 _MULTI_SPACE_RE = re.compile(r" {2,}")
-_SUPER_GLUE_RE = re.compile(rf"(?:^|(?<=\s))([{SUPERSCRIPTS}]+) +(?=[^\W\d_]|[§„\"(])")
+# Satz markers stand at the element start or after a sentence end / closing bracket ("(1) ¹Die", "… ist. ²Die");
+# a superscript run after an ordinary word (a street number in a letterhead) is left alone.
+_SUPER_GLUE_RE = re.compile(rf"(?:^|(?<=[.;:!?)]\s))([{SUPERSCRIPTS}]+) +(?=[^\W\d_]|[§„\"(])")
 _PLAIN_SATZ_RE = re.compile(r"(?:^|(?<=[.;:!?]\s)|(?<=\)\s))(\d{1,2})(?=[A-ZÄÖÜ][a-zäöüß])")
 _BLANKS_RE = re.compile(r"_{3,}")
 _INNER_HYPHEN_RE = re.compile(r"(?<=[^\W\d_])([-¬]) +(?=([a-zäöüß][^\s]*))")
@@ -68,6 +70,7 @@ def load_config(path: str) -> dict[str, Any]:
     ]
     cfg["_page_number"] = [re.compile(p) for p in cfg["page_number_patterns"]]
     cfg["_keep_next"] = frozenset(w.lower() for w in cfg["dehyphenate_keep_next"])
+    cfg["_glyph_map"] = {str(k): str(v) for k, v in (cfg.get("glyph_map") or {}).items() if len(str(k)) == 1}
     return cfg
 
 
@@ -283,8 +286,12 @@ def step_soft_hyphen(w: Work) -> list[tuple[int, int, str]]:
     return edits
 
 
-def step_ligatures(w: Work) -> list[tuple[int, int, str]]:
-    return [(m.start(), m.end(), LIGATURES[m.group()]) for m in _LIGATURE_RE.finditer(w.text)]
+def step_ligatures(w: Work, glyphs: dict[str, str] | None = None) -> list[tuple[int, int, str]]:
+    """Unicode ligatures, plus the broken-font glyphs of config `glyph_map` (e.g. Calibri's "ti" as U+019F)."""
+    edits = [(m.start(), m.end(), LIGATURES[m.group()]) for m in _LIGATURE_RE.finditer(w.text)]
+    if glyphs:
+        edits += [(i, i + 1, glyphs[c]) for i, c in enumerate(w.text) if c in glyphs]
+    return _disjoint(edits)
 
 
 def step_nfc(w: Work) -> list[tuple[int, int, str]]:
@@ -453,6 +460,8 @@ def run_steps(converted: ConvertResult, cfg: dict[str, Any]) -> tuple[NormaliseR
                 elif step == "dehyphenate":
                     nxt = _next_joinable(works, i) if w.el.kind in JOIN_KINDS else None
                     ledger.apply(w, step, step_dehyphenate(w, nxt, keep, lex))
+                elif step == "ligatures":
+                    ledger.apply(w, step, step_ligatures(w, cfg.get("_glyph_map")))
                 else:
                     ledger.apply(w, step, TEXT_STEPS[step](w))
     elements: list[Element] = []

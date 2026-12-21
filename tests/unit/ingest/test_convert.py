@@ -145,3 +145,48 @@ def test_canary_never_reaches_notes_counts_or_logs(settings, tmp_path, monkeypat
     for r in (rec, trec):
         assert canary not in repr((r.notes, r.input, r.output))
     assert canary not in caplog.text
+
+
+def test_digits_set_like_their_letters_are_not_superscripts(settings, tmp_path, monkeypatch):
+    items = [
+        g.Text("Seite 5", 50, 60, 6.5),  # small header beside a large title on the same row
+        g.Text("Grosser Titel der Seite", 200, 62, 12),
+        g.Text("Wilhelmstrasse 97", 50, 100, 9),
+        g.Text("Briefkopf Name", 200, 102, 12),
+    ]
+    _, res, _ = _run(settings, g.make_pdf([items]), tmp_path, monkeypatch)
+    text = " ".join(e.text for e in res.elements)
+    assert "Seite 5" in text and "Wilhelmstrasse 97" in text
+    assert not any(c in text for c in "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def test_lone_surrogates_become_replacement_chars():
+    el = m.Element(
+        page=1, order=0, kind=m.ElementKind.TEXT, text="a\ud835b", bbox=(1, 1, 9, 9), lane=m.Lane.TEXT
+    )
+    out = cv._clean(el)
+    assert out.text == "a\ufffdb" and len(out.text) == len(el.text)
+    out.model_dump_json().encode("utf-8")  # encodable now
+    assert cv._clean(out) is out
+
+
+class _BrokenDocling(_FakeDocling):
+    def convert_range(self, ctx, start, end, *, ocr):
+        self.calls.append((start, end, ocr))
+        raise RuntimeError("model runtime missing")
+
+
+def test_text_layer_is_the_last_resort_when_docling_fails(settings, tmp_path, monkeypatch):
+    left = [f"Linke Spalte {i} Text" for i in range(30)]
+    right = [f"Rechte Spalte {i} Text" for i in range(30)]
+    _, res, rec = _run(
+        settings, g.make_pdf([g.lines(left) + g.lines(right, x=320)]), tmp_path, monkeypatch, _BrokenDocling()
+    )
+    assert [p.lane for p in res.pages] == [m.Lane.TEXT] and not res.pages[0].empty
+    d = m.ConvertDetail.model_validate(rec.detail)
+    assert [f["code"] for f in d.fallbacks] == [
+        "exception:RuntimeError",
+        "exception:RuntimeError",
+        "text_layer",
+    ]
+    assert d.empty_pages == [] and "Linke Spalte 3 Text" in [e.text for e in res.elements]
