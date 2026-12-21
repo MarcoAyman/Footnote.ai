@@ -33,23 +33,32 @@ function Whisker({ v }: { v: Value }) {
   );
 }
 
-/** One headline measure: the local value large (it is the pre-registered headline), the cloud value beside it. */
+/** The headline provider: the one the exported run names (`latest.provider`), else Local (the pre-registered one). */
+function headlineKey(latest: ResultsLatest | null): string {
+  const p = latest && !latest.placeholder ? latest.provider : null;
+  return providersColumns.some((c) => c.key === p) ? (p as string) : 'ollama';
+}
+const labelOf = (key: string) => providersColumns.find((c) => c.key === key)?.label ?? key;
+
+/** One headline measure: the headline provider's value large, the other provider's beside it. */
 function HeadlineCard({ latest, mkey }: { latest: ResultsLatest | null; mkey: string }) {
   const m = measures.find((x) => x.key === mkey);
   if (!m) return null;
-  const local = cell(latest, mkey, 'ollama');
-  const cloud = cell(latest, mkey, 'nvidia');
-  const ci = fmtCi(local, m.kind);
+  const head = headlineKey(latest);
+  const other = providersColumns.find((c) => c.key !== head)?.key ?? 'nvidia';
+  const main = cell(latest, mkey, head);
+  const second = cell(latest, mkey, other);
+  const ci = fmtCi(main, m.kind);
   return (
     <li className="hcard" aria-label={m.label}>
       <h3 className="t-label">{m.label}</h3>
       <p className="hcard__v tabular">
-        <span className="sr-only">{local ? 'Local: ' : 'Local: not measured'}</span>
-        {fmt(local, m.kind)}
+        <span className="sr-only">{main ? `${labelOf(head)}: ` : `${labelOf(head)}: not measured`}</span>
+        {fmt(main, m.kind)}
       </p>
-      <p className="hcard__ci">{local ? (ci ?? 'interval not exported') : noRun.short}</p>
+      <p className="hcard__ci">{main ? (ci ?? 'interval not exported') : noRun.short}</p>
       <p className="hcard__cloud">
-        <span>Cloud</span> <b className="tabular">{fmt(cloud, m.kind)}</b>
+        <span>{labelOf(other)}</span> <b className="tabular">{fmt(second, m.kind)}</b>
       </p>
       <p className="hcard__what">{headlineCards[mkey]?.what}</p>
     </li>
@@ -130,6 +139,10 @@ export default function ProofView() {
             <dt>{proofHead.runs}</dt>
             <dd>{latest?.runs_per_provider ?? '—'}</dd>
           </div>
+          <div>
+            <dt>{proofHead.headline}</dt>
+            <dd>{measured ? `${labelOf(headlineKey(latest))} (${headlineKey(latest)})` : '—'}</dd>
+          </div>
         </dl>
       </header>
 
@@ -168,7 +181,7 @@ export default function ProofView() {
                       </th>
                     ))}
                     <th scope="col" className="ci">
-                      Interval (Local)
+                      Interval ({labelOf(headlineKey(latest))})
                     </th>
                   </tr>
                 </thead>
@@ -182,7 +195,7 @@ export default function ProofView() {
                         </td>
                       ))}
                       <td className="ci">
-                        <Whisker v={cell(latest, m.key, 'ollama')} />
+                        <Whisker v={cell(latest, m.key, headlineKey(latest))} />
                       </td>
                     </tr>
                   ))}

@@ -5,6 +5,7 @@ export const proofHead = {
   pending: 'No numbers yet · measured after the eval',
   lock: 'test-set lock sha256',
   runs: 'runs per provider',
+  headline: 'headline provider',
 };
 
 /** What an empty state says; the same wording everywhere a number is missing. */

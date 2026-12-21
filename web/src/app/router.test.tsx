@@ -41,13 +41,17 @@ describe('router', () => {
     expect(within(nav).getByRole('link', { name: 'Proof' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows the placeholder-snapshot banner and dashes, never a number', async () => {
+  it('shows the exported snapshot: Cloud numbers, a dash for Local (no test run), no placeholder banner', async () => {
     renderAt('/proof');
-    expect(await screen.findByText(/Placeholder snapshot/)).toBeTruthy();
     const table = await screen.findByRole('table', { name: /Each row carries/ });
-    const values = within(table).getAllByRole('cell').map((c) => c.textContent?.trim()).filter(Boolean);
-    expect(values.length).toBeGreaterThan(0);
-    expect(values.every((v) => v === '—')).toBe(true);
+    expect(screen.queryByText(/Placeholder snapshot/)).toBeNull();
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      const [local, cloud] = within(r).getAllByRole('cell').map((c) => c.textContent?.trim());
+      expect(local).toBe('—');
+      expect(cloud).toMatch(/^\d/);
+    }
   });
 
   it('the workspace turns asking off in snapshot mode', async () => {

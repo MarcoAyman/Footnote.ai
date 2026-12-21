@@ -150,20 +150,6 @@ def cited_count(doc: dict[str, Any]) -> float:
 
 def test_runs(cfg: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]], str]:
     """(provider -> headline column, provider -> all its test-run docs, source note)."""
-    for path in (RESULTS / "latest.json", WEB_LATEST):
-        doc = load_json(path)
-        if doc and not doc.get("placeholder") and doc.get("metrics"):
-            cols: dict[str, dict[str, Any]] = {}
-            for row in doc["metrics"]:
-                for prov, v in (row.get("by_provider") or {}).items():
-                    cols.setdefault(prov, {"metrics": {}, "doc": None, "run_id": None})["metrics"][
-                        row["key"]
-                    ] = v
-            for prov, col in cols.items():
-                col["model"], col["pinned_in_run"] = model_of(None, prov, cfg)
-                col["run_id"] = (doc.get("run_ids") or {}).get(prov) or headline_names().get(prov)
-            return cols, {}, f"`{rel(path)}`"
-
     by_prov: dict[str, list[dict[str, Any]]] = {}
     for path in sorted(RESULTS.glob("*.json")):
         doc = load_json(path)
@@ -175,7 +161,30 @@ def test_runs(cfg: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str,
         ):
             doc["_file"] = rel(path)
             by_prov.setdefault(str(doc.get("provider")), []).append(doc)
+    files = sorted({d["_file"] for docs in by_prov.values() for d in docs})
     named = headline_names()
+
+    for path in (RESULTS / "latest.json", WEB_LATEST):
+        doc = load_json(path)
+        if doc and not doc.get("placeholder") and doc.get("metrics"):
+            cols: dict[str, dict[str, Any]] = {}
+            for row in doc["metrics"]:
+                for prov, v in (row.get("by_provider") or {}).items():
+                    cols.setdefault(prov, {"metrics": {}, "doc": None, "run_id": None})["metrics"][
+                        row["key"]
+                    ] = v
+            for prov, col in cols.items():
+                col["run_id"] = (doc.get("run_ids") or {}).get(prov) or named.get(prov)
+                # the exported run's own file (pins, refusals) when docs/results holds it
+                col["doc"] = next(
+                    (d for d in by_prov.get(prov, []) if d.get("run_id") == col["run_id"]), None
+                )
+                col["model"], col["pinned_in_run"] = model_of(col["doc"], prov, cfg)
+            note = f"`{rel(path)}`" + (
+                f", exported from {', '.join(f'`{f}`' for f in files)}" if files else ""
+            )
+            return cols, by_prov, note
+
     cols = {}
     for prov, docs in by_prov.items():
         valid = [d for d in docs if not d.get("invalid")] or docs
@@ -191,7 +200,6 @@ def test_runs(cfg: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str,
             "model": model,
             "pinned_in_run": pinned,
         }
-    files = sorted({d["_file"] for docs in by_prov.values() for d in docs})
     return cols, by_prov, ", ".join(f"`{f}`" for f in files)
 
 

@@ -23,7 +23,8 @@ describe('source adapter: mode switch', () => {
     for (const mode of ['live', 'snapshot'] as const) {
       const f = fakeFetch();
       const latest = await createSource({ mode, fetch: f.fetch }).resultsLatest();
-      expect(latest.placeholder).toBe(true);
+      expect(latest.placeholder).toBe(false); // the file `make export` writes
+      expect(latest.metrics.length).toBeGreaterThan(0);
       expect(f.calls.map((c) => c.url)).toEqual(['/data/results/latest.json']);
     }
   });
