@@ -165,14 +165,14 @@ chunking:
 
 retrieval:
   top_k_per_arm: 50         # each arm returns its top 50 (Q3, 10.4 step 1); frozen
-  rrf_k: 60                 # RRF constant; grid {30, 60} on dev (10.4); tunable until `eval-freeze`
+  rrf_k: 30                 # RRF constant; grid {30, 60} on dev (10.4); tunable until `eval-freeze`
   weights:                  # weighted RRF; grid anchor {1, 2} x bm25 {0.5, 1}, dense fixed (10.4); tunable until `eval-freeze`
     anchor: 1.0
     bm25: 1.0
     dense: 1.0
   fused_top_k: 10           # MRR@10 / nDCG@10 cut (10.5); frozen
-  grade_ok_min: 0.50        # grade signal = best dense cosine in the fused top 10; >= this (or an anchor hit) -> `ok`. P4 default, then constrained optimum on dev (10.4); tunable until `eval-freeze`
-  grade_low_min: 0.30       # below this -> grade `none` -> refused by code (Q4); same rule; tunable until `eval-freeze`
+  grade_ok_min: 0.61        # grade signal = best dense cosine in the fused top 10; >= this (or an anchor hit) -> `ok`. P4 default, then constrained optimum on dev (10.4); tunable until `eval-freeze`
+  grade_low_min: 0.61       # below this -> grade `none` -> refused by code (Q4); same rule; tunable until `eval-freeze`
   bm25_k1: 1.2              # BM25 term saturation (9.2); frozen at P4 value
   bm25_b: 0.75              # BM25 length normalisation (9.2); frozen at P4 value
   stemmer_languages: [german, english]  # PyStemmer Snowball (D21); frozen
