@@ -59,6 +59,7 @@ def env(migrated_pg, pg_settings, make_settings, tmp_path, shared_keystore):
 
         with connection() as conn:  # library rows of other test modules were sealed under another keystore
             conn.execute("DELETE FROM documents WHERE scope = 'library'")
+            conn.execute("DELETE FROM sessions")
         return s, TestClient(create_app(s), base_url=f"http://{HOST}", headers=CSRF), get_key_manager()
 
     yield build

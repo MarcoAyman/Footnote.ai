@@ -29,7 +29,6 @@ from footnote.retrieve.model import (
     ArmName,
     ArmResult,
     Citation,
-    CitationCheck,
     CompactionResult,
     FiltersDetail,
     FuseDetail,
@@ -287,13 +286,15 @@ def _pipeline(
 
     # Q3 search -------------------------------------------------------------------------------
     store = r_lex.get_store()
-    if req.session_id is not None:
-        store.ensure_session(conn, req.session_id, keys=keys, settings=settings)
     top_k = rcfg.top_k_per_arm
     with flow.stage(3) as t:
         arms: list[ArmResult] = []
         stems: list[str] = []
         embed_ms = 0
+        try:
+            store.ensure_scope(conn, scope, keys=keys, settings=settings)
+        except Exception as exc:  # noqa: BLE001 - the BM25 arm then fails below; the others still run
+            log.warning("bm25 load failed: %s", type(exc).__name__)
         for name in (ArmName.ANCHOR, ArmName.BM25, ArmName.DENSE):
             t0 = time.perf_counter()
             try:
@@ -302,18 +303,17 @@ def _pipeline(
                 elif name is ArmName.BM25:
                     arm, stems = store.search(query, scope, top_k=top_k)
                 else:
-                    e0 = time.perf_counter()
-                    vec = r_dense.embed_query(query, settings=settings)
-                    embed_ms = int((time.perf_counter() - e0) * 1000)
-                    arm = r_dense.dense_arm(conn, vec, scope, top_k=top_k)
+                    arm, embed_ms = r_dense.dense_search(conn, query, scope, top_k=top_k, settings=settings)
             except Exception as exc:  # noqa: BLE001 - one arm failing never fails the turn
                 log.warning("arm %s failed: %s", name.value, type(exc).__name__)
                 arm = ArmResult(
                     arm=name,
                     status=StageStatus.FAILED,
                     ms=int((time.perf_counter() - t0) * 1000),
-                    code=f"{QueryCode.ARM_FAILED.value}:{name.value}",
+                    code=QueryCode.ARM_FAILED.value,
                 )
+            if arm.status is StageStatus.FAILED:
+                arm = arm.model_copy(update={"code": f"{QueryCode.ARM_FAILED.value}:{name.value}"})
                 t.notes.append(arm.code or "")
             arms.append(arm)
         t.input = {"scope": len(scope.document_ids)}
@@ -345,7 +345,7 @@ def _pipeline(
                 fused=fused,
                 grade=graded,
                 refusal=grade_refusal,
-                atlas_xy=None,  # the atlas lives in an export file; the glass box places the point itself
+                atlas_xy=_atlas_xy(fused[: rcfg.fused_top_k], settings),
             )
         )
     if until == "fuse":
@@ -528,22 +528,7 @@ def _pipeline(
             min_quote_words=settings.answer.min_quote_words,
             leaf_texts=_leaf_texts(conn, passages, keys),
         )
-        boxes: dict[int, Any] = {}
-        filled: list[CitationCheck] = []
-        for c in checks:
-            doc_id = _doc_of(passages, c.chunk_id)
-            if c.code is None and c.char_start is not None and c.char_end is not None and doc_id is not None:
-                try:
-                    per_page, precision = ans_verify.quote_boxes(
-                        conn, doc_id, c.char_start, c.char_end, keys=keys
-                    )
-                    boxes[c.n] = per_page.get(c.page or 0, [])
-                    c = c.model_copy(update={"box_precision": precision, "boxes": len(boxes[c.n])})
-                except Exception as exc:  # noqa: BLE001
-                    t.notes.append("boxes_failed")
-                    log.warning("boxes failed: %s", type(exc).__name__)
-            filled.append(c)
-        checks = filled
+        checks, boxes = ans_verify.attach_boxes(conn, checks, passages, keys=keys)
         backed = sum(1 for s in sentences if s.backed)
         t.input = {"citations": len(answer.citations), "sentences": len(sentences)}
         t.output = {"backed": backed, "cut": len(sentences) - backed}
@@ -562,7 +547,7 @@ def _pipeline(
         unbacked: list[str] = []
         cites: list[Citation] = []
         if outcome == "refused":
-            text = _refusal_text(prompts, decision, answer.language)
+            text = ans_render.refusal_answer(decision.reason or "model", answer.language, prompts.raw)
         else:
             text, unbacked, renumber = ans_render.render_answer(
                 sentences, checks, language=answer.language, prompts=prompts.raw
@@ -617,11 +602,37 @@ def _refuse(
     )
 
 
-def _doc_of(passages: list[Passage], chunk_id: str | None) -> uuid.UUID | None:
-    for p in passages:
-        if p.chunk_id == chunk_id or chunk_id in p.leaf_ids:
-            return p.document_id
-    return None
+_ATLAS: dict[str, Any] = {}
+
+
+def _atlas_xy(fused: list[Any], settings: Settings) -> tuple[float, float] | None:
+    """Centroid (0..1) of the fused top-k leaves in the P2-C atlas export; None when no atlas exists."""
+    import json
+
+    d = settings.resolve(settings.paths.atlas_dir)
+    meta, binf = d / "atlas.json", d / "atlas.bin"
+    try:
+        stamp = (meta.stat().st_mtime_ns, binf.stat().st_mtime_ns)
+    except OSError:
+        return None
+    if _ATLAS.get("stamp") != stamp:
+        try:
+            from footnote.ingest.atlas import decode_atlas
+
+            ids = json.loads(meta.read_text(encoding="utf-8"))["leaf_ids"]
+            xy, _fam, leaf = decode_atlas(binf.read_bytes())
+        except (OSError, ValueError, KeyError):
+            return None
+        _ATLAS.update(
+            stamp=stamp, index={ids[int(i)]: k for k, i in enumerate(leaf) if int(i) < len(ids)}, xy=xy
+        )
+    index = _ATLAS["index"]
+    rows = [index[h.chunk_id] for h in fused if h.chunk_id in index]
+    if not rows:
+        return None
+    pts = _ATLAS["xy"][rows].astype("float64")
+    cx, cy = pts.mean(axis=0)
+    return (round(float(cx), 4), round(float(cy), 4))
 
 
 def _leaf_texts(conn: Any, passages: list[Passage], keys: Any) -> dict[str, str]:
@@ -982,8 +993,8 @@ def turn_view(conn: Any, row: Any, *, keys: Any, live: LiveTurn | None) -> Turn:
 
 
 def turn_from(
-    row: Any, stages: list[StageRecord], stage: str | None, *, created_at: str | None = None
-) -> Turn:
+    row: Any, stages: list[StageRecord], stage: str | None, *, created_at: str | None = None, cls: type = Turn
+) -> Any:
     """Assemble the API Turn from a row-like object and its stage records (shared with stateless ask)."""
     by = {r.name: (r.detail or {}) for r in stages}
     gen, prompt, fuse = by.get("generate", {}), by.get("prompt", {}), by.get("fuse", {})
@@ -1006,7 +1017,7 @@ def turn_from(
         else []
     )
     xy = fuse.get("atlas_xy")
-    return Turn(
+    return cls(
         id=row.id,
         session_id=row.session_id,
         seq=row.seq,

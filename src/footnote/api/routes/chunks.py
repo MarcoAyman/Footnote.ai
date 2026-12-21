@@ -16,24 +16,22 @@ from footnote.api.routes.documents import _conn, _keys, _visible
 from footnote.api.schemas import ChunkOut
 from footnote.db.repos import chunks
 from footnote.ingest.model import TRAIL_SEP
-from footnote.types import ErrorCode
+from footnote.types import ErrorCode, parse_chunk_display_id
 
 router = APIRouter(tags=["chunks"])
 
 
 @router.get("/chunks/{chunk_id}", response_model=ChunkOut)
 def get_chunk(chunk_id: str, session_id: Annotated[uuid.UUID | None, Query()] = None) -> ChunkOut:
+    try:
+        parse_chunk_display_id(chunk_id)
+    except ValueError:
+        raise ApiError(ErrorCode.VALIDATION_ERROR, status=400) from None
     with _conn() as conn:
         try:
             row = chunks.get_by_display_id(conn, chunk_id, keys=_keys())
-        except ValueError:
-            from footnote.types import parse_chunk_display_id
-
-            try:
-                parse_chunk_display_id(chunk_id)
-            except ValueError:
-                raise ApiError(ErrorCode.VALIDATION_ERROR, status=400) from None
-            raise ApiError(ErrorCode.NOT_FOUND) from None  # ambiguous prefix: never guess
+        except ValueError:  # ambiguous 8-char prefix: never guess
+            raise ApiError(ErrorCode.NOT_FOUND) from None
         if row is None:
             raise ApiError(ErrorCode.NOT_FOUND)
         _visible(conn, row.document_id, session_id)

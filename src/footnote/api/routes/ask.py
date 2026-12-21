@@ -68,8 +68,7 @@ def as_ask_response(res: QueryResult, question: str, thinking: bool) -> AskRespo
         error_code=res.error_code.value if res.error_code else None,
         created_at=None,
     )
-    turn = turns_runner.turn_from(row, res.stages, None, created_at=utc_now_iso())
-    return AskResponse(**turn.model_dump())
+    return turns_runner.turn_from(row, res.stages, None, created_at=utc_now_iso(), cls=AskResponse)
 
 
 @router.post("/ask", response_model=AskResponse)
