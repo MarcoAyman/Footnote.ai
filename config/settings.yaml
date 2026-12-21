@@ -1,0 +1,222 @@
+# Footnote.ai settings: every tunable number lives here (plan 4.3, 7.1).
+# Loaded by src/footnote/settings.py (pydantic, unknown keys are rejected).
+# Override the file with env FOOTNOTE_SETTINGS=<path>. Secrets never live here: they come from .env / the environment.
+# Each key says why it exists and whether it is `frozen` (changing it breaks reproducibility, a pre-registered rule
+# or a security property; needs a structural-change note under plan 10.4) or `tunable` (safe to change locally).
+# Relative paths resolve against the repo root.
+
+paths:
+  data_dir: data                              # root of local data; tunable
+  corpus_dir: data/corpus/de                  # library PDFs fetched by `make fetch-data` (12.2); frozen
+  blobs_dir: data/blobs                       # encrypted session uploads <doc_id>.pdf.enc (9.1); tunable
+  models_dir: data/models                     # pinned offline model files (Docling revisions, tokenizer); tunable
+  manifest_path: data/manifest/corpus_de.csv  # corpus manifest with sha256 + licence (12.1); frozen
+  runs_dir: runs                              # run records <run_id>/stageN-<name>/ (5, 10.7); tunable
+  migrations_dir: db/migrations               # forward-only SQL migrations (6); frozen
+  prompts_dir: config/prompts                 # answer/memory/draft/judge prompts (P4, P3); frozen once tuned
+  lexicon_path: config/lexicon.yaml           # law abbreviation lexicon (Q2); frozen after `make lexicon`
+  chunking_path: config/chunking.yaml         # per-family chunker rules (5.1); frozen at P2 values
+  normalise_path: config/normalise.yaml       # normalisation steps + change-share limits (I3); frozen at P2 values
+  answer_schema_path: config/answer.schema.json  # schema-valid answers (Q7, D7); frozen
+  note_schema_path: config/note.schema.json   # compaction note shape (8); frozen
+  results_dir: docs/results                   # generated results JSON (10.7); frozen
+  headline_path: docs/results/headline.yaml   # headline runs chosen by rule, never by recency (10.7); frozen
+  web_data_dir: web/public/data               # snapshot files written by `make export` (11.6); frozen
+  web_dist_dir: web/dist                      # built web app served by the API (4.1); tunable
+  shm_dir: /dev/shm                           # clear temp files for uploads live only here, footnote-<job>/ (4.4); frozen
+
+db:
+  host: 127.0.0.1           # Postgres container publishes on loopback only (4.1); frozen
+  port: 54121               # compose port; 5432 is left free on this machine (4.1); tunable
+  database: null            # null = POSTGRES_DB from .env; tests point this at a throwaway database; tunable
+  pool_min: 1               # API keeps one warm connection; tunable
+  pool_max: 8               # one API process + worker threads; tunable
+  connect_timeout_s: 5      # fail fast when the container is down (health shows it); tunable
+  application_name: footnote  # visible in pg_stat_activity; tunable
+
+api:
+  host: 127.0.0.1           # uvicorn binds loopback explicitly; non-loopback is refused (4.1, 4.5); frozen
+  port: 8040                # API + built web app (4.1); frozen (part of the trusted-host list)
+  workers: 1                # one process: in-RAM caches (DEKs, BM25) live there (4.1); frozen
+  allowed_hosts:            # Host header allow-list, defeats DNS rebinding (4.5); frozen
+    - 127.0.0.1:8040
+    - localhost:8040
+  allowed_origins:          # Origin allow-list; anything else gets 403 (4.5). 5184 = Vite dev (strictPort); frozen
+    - http://127.0.0.1:8040
+    - http://localhost:8040
+    - http://127.0.0.1:5184
+    - http://localhost:5184
+  csrf_header: X-Footnote-Client  # every non-GET must carry it; cross-site pages cannot without a preflight (4.5); frozen
+  csrf_value: "1"           # required header value (4.5); frozen
+  no_store_markers:         # paths containing these get Cache-Control: no-store (4.5); frozen
+    - /pages
+    - /chunks
+    - /turns
+    - /memory
+    - /trace
+  max_upload_bytes: 52428800  # 50 MB upload cap -> 413 file_too_large (4.5); frozen
+  pdf_magic: "%PDF-"        # uploads must start with this -> else 415 (4.5); frozen
+  version: 0.1.0            # reported by /health; tunable
+
+sessions:
+  default_provider: ollama  # new sessions default to Local; Cloud only by explicit choice (F4, 7.1); frozen
+  thinking_default: false   # thinking off unless the user switches it on per message (7.1); frozen
+  max_turns: 100            # turn 101 is refused before storage -> 409 turn_cap_reached (8, Q0); frozen
+  max_message_chars: 2000   # longer messages refused before storage (8, Q0); frozen
+
+providers:
+  cli_provider: auto        # NVIDIA if key set and probe passes, else Ollama; library-only scope (7.1); frozen
+  fallback_product: cloud_to_local  # cloud -> local only; local never falls back to cloud (D12); frozen
+  local_concurrency: 1      # one local generation at a time (semaphore) (7.1); frozen
+  timeout_s: 180            # per HTTP attempt (7.1); tunable
+  max_attempts: 3           # retries on 429/5xx/transport, Retry-After honoured (7.1); frozen
+  request_params:           # sent on every chat call, judge included (7.1, 0.2 #5); frozen
+    temperature: 0
+    seed: 7
+    presence_penalty: 0
+  reasoning_effort_off: none  # value sent when thinking is off (7.1); frozen
+  reasoning_effort_on: high   # value sent when the user turns thinking on for a message; tunable
+  ollama:
+    base_url: http://127.0.0.1:11434/v1   # OpenAI-compatible chat endpoint (4.1); frozen
+    native_url: http://127.0.0.1:11434    # /api/tags, /api/show, /api/ps, /api/embed (7.2, I7); frozen
+    chat_model: qwen3.5:9b-16k            # local answerer and note model (7.4, D13); frozen
+    chat_model_digest: null               # digest of the created tag; written after `make models` (7.2); frozen once set
+    base_model: qwen3.5:9b                # FROM line of the Modelfile (7.1); frozen
+    base_model_digest: 56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90  # pinned base (7.1); frozen
+    modelfile: config/ollama/qwen3.5-9b-16k.Modelfile  # built by `make models` (7.1); frozen
+    modelfile_params:                     # `ollama show` must report exactly these (7.1, P1b test); frozen
+      num_ctx: 16384
+      presence_penalty: 0
+      temperature: 0
+      top_k: 1
+      repeat_penalty: 1
+    context_tokens: 16384                 # window for memory and budgets (8, D4); frozen
+    context_assumed: false                # measured from the Modelfile, not assumed; frozen
+    max_tokens: 2048                      # output reserve = max_tokens (0.2 #4); frozen
+    thinking_reserve: 4096                # added to max_tokens when thinking is on (7.1); frozen
+  nvidia:
+    base_url: https://integrate.api.nvidia.com/v1  # cloud endpoint (4.1); frozen
+    api_key_env: NVIDIA_API_KEY           # env var name only; the value lives in .env (F10); frozen
+    chat_models:                          # walked in order by the probe; 404/410 -> retired (7.2); tunable
+      - nvidia/nemotron-3.5-super-vl-120b-a12b
+      - qwen/qwen4-35b-a3b
+      - nvidia/nemotron-3.5-lightning-30b-a3b
+    context_tokens: 131072                # window (8); frozen
+    context_assumed: true                 # not measured; the UI marks it `assumed` (7.1); frozen
+    max_tokens: 4096                      # output reserve (7.1); frozen
+    thinking_reserve: 21000               # added when thinking is on (7.1); frozen
+
+probe:
+  interval_s: 900           # periodic light probe: Ollama tags + show only, never loads a model (7.2); tunable
+  nvidia_cache_s: 900       # NVIDIA probed lazily, result cached 15 min (7.2); tunable
+  full_probe_max_tokens: 1  # one-token chat calls in the full probe (7.2); frozen
+  ingest_lock_path: runs/.ingest.lock  # probes pause while it exists (7.2); frozen
+
+families:                   # model-name prefix -> family, for the judge/drafter rule (7.4); frozen
+  "qwen3.5:": qwen
+  "qwen3-embedding:": qwen
+  "qwen/": qwen
+  "nvidia/": nvidia
+  "gemma4:": gemma
+  "google/gemma": gemma
+
+embedding:
+  model: qwen3-embedding:0.6b   # always local (F6, D3); frozen
+  digest: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d  # pinned (7.1, 9.4); frozen
+  dims: 1024                # vector(1024) column (6); frozen
+  endpoint: /api/embed      # native Ollama endpoint (I7); frozen
+  num_ctx: 8192             # header + hard leaf max stays below this (5.1); frozen
+  truncate: false           # never truncate silently (I7); frozen
+  batch_size: 32            # ingest batch (I7); tunable
+  query_one_at_a_time: true # queries embedded alone for repeatable ranks (10.8 level 2); frozen
+
+ingest:
+  max_pages: 1500           # larger PDFs fail with a code (4.5, I1); frozen
+  doc_time_limit_s: 1800    # 30-minute per-document limit (4.5); frozen
+  docling_device: cpu       # deterministic, no Blackwell torch risk (4.2, cut C5); frozen
+  ocr_languages: [de, en]   # Docling's own OCR engine (Fable M6); frozen
+  probe_min_share: 0.99     # section probe below this on a statute -> warn (I6, P2 gate); frozen
+  coverage_gap_warn: 0.005  # chunk coverage gap above 0.5% -> warn (I5); frozen
+  atlas_random_state: 7     # UMAP seed (I9); frozen
+  atlas_n_jobs: 1           # UMAP single-threaded for determinism (I9); frozen
+
+chunking:
+  parent_cap_tokens: 900    # parents capped and windowed around the leaf (0.2 #4, I5); frozen
+  generic_words: 300        # generic chunk size in words (5.1 F5-F11); frozen
+  generic_overlap_words: 50 # generic chunk overlap (5.1); frozen
+  header_plus_leaf_max_tokens: 8000  # hard leaf max + contextual header stays under this (5.1 unit test); frozen
+
+retrieval:
+  top_k_per_arm: 50         # each arm returns its top 50 (Q3, 10.4 step 1); frozen
+  rrf_k: 60                 # RRF constant; grid {30, 60} on dev (10.4); tunable until `eval-freeze`
+  weights:                  # weighted RRF; grid anchor {1, 2} x bm25 {0.5, 1}, dense fixed (10.4); tunable until `eval-freeze`
+    anchor: 1.0
+    bm25: 1.0
+    dense: 1.0
+  fused_top_k: 10           # MRR@10 / nDCG@10 cut (10.5); frozen
+  grade_ok_min: null        # evidence-grade thresholds: P4 defaults, then constrained optimum on dev (10.4); tunable until `eval-freeze`
+  grade_low_min: null       # below this -> grade `none` -> refused by code (Q4); tunable until `eval-freeze`
+  bm25_k1: 1.2              # BM25 term saturation (9.2); frozen at P4 value
+  bm25_b: 0.75              # BM25 length normalisation (9.2); frozen at P4 value
+  stemmer_languages: [german, english]  # PyStemmer Snowball (D21); frozen
+  dense_exact: true         # exact pgvector search, no HNSW in v1 (D2); frozen
+
+answer:
+  min_quote_words: 6        # a quote needs >= 6 words or the whole leaf (Q8); frozen
+  schema_repair_calls: 1    # one repair call, then failed (D7, Q7); frozen
+
+memory:
+  trigger_share: 0.70       # compact at 70% of the window, on the projected next request (F7, 8); frozen
+  keep_last_answered: 2     # last 2 answered turns always kept in full (F7); frozen
+  context_budget_tokens:    # passages budget per request (0.2 #4, Q5); frozen
+    local: 6000
+    local_thinking: 4000
+    cloud: 12000
+  trigger_override_tokens: null  # test/demo-only lower line; the UI labels it whenever set (8); tunable
+  note_provider: ollama     # notes always local (D13); frozen
+  note_reply_max_words: 60  # reply_gave cap in a note (8); frozen
+  tokenizer_path: data/models/qwen3.5/tokenizer.json  # pinned offline tokenizer for estimates (8); frozen
+  estimate_factor: 1.1      # safety factor on tokenizer estimates (8); frozen
+
+crypto:
+  master_key_env: FOOTNOTE_MASTER_KEY  # env var holding the base64 32-byte KEK (9.1, D6); frozen
+  keystore_path: data/keystore/keys.sqlite  # wrapped DEKs, outside Postgres and its dumps (6, 9.1); frozen
+  version_byte: 1           # first byte of every ciphertext: version|nonce(12)|ct+tag (6); frozen
+  nonce_bytes: 12           # AES-GCM 96-bit nonce (9.1); frozen
+  dek_bytes: 32             # AES-256 data keys (9.1); frozen
+  hmac_info: footnote/hmac/v1  # HKDF info for the per-DEK HMAC key (6); frozen
+  library_key_id: library   # the one library DEK (9.1); frozen
+  dek_cache_size: 256       # unwrapped DEKs kept in process (evicted on delete, 9.3); tunable
+
+worker:
+  poll_interval_s: 1.0      # job-queue poll, FOR UPDATE SKIP LOCKED (4.1); tunable
+  stale_lock_minutes: 15    # running jobs older than this are requeued (6); frozen
+  max_attempts: 3           # then the job fails with a code (6); frozen
+  janitor_interval_s: 0     # 0 = janitor runs at worker start only (9.3 step 5); tunable
+
+runs:
+  float_dp: 6               # canonical JSON rounds floats to 6 dp (10.8 level 1); frozen
+  run_id_hex: 8             # run id suffix YYYYMMDD-HHMMSS_<kind>_<8hex> (10.8); frozen
+
+gpu:
+  lock_path: runs/.gpu.lock # long runs hold it (7.5, 15.1); frozen
+  busy_vram_mb: 2048        # `make gpu-check` refuses if another process holds more (7.5); tunable
+
+eval:
+  fallback: none            # eval never falls back (7.3, D12); frozen
+  model_walk: false         # eval never walks the model list (7.3); frozen
+  concurrency: 1            # eval calls run sequentially (7.3); frozen
+  max_failed_share: 0.05    # > 5% failed items -> run invalid (7.3); frozen
+  headline_provider: ollama # pre-registered headline provider (0.2 #9, D16); frozen
+  cloud_answerer: nvidia/nemotron-3.5-super-vl-120b-a12b  # pinned cloud answerer (7.4); frozen
+  judge_candidates:         # first whose family differs from answerer and drafter (7.4); frozen
+    - nvidia/nemotron-3.5-super-vl-120b-a12b
+    - qwen/qwen4-35b-a3b
+    - gemma4:12b-it-qat-32k
+  drafter_fallback: gemma4:12b-it-qat-32k  # local third-family drafter if NVIDIA has none (7.4); frozen
+  judge_correct_min: 4      # judged correct if >= 4 of 5 (10.5); frozen
+  nvidia_stop_after: 3      # repeated 402/429 responses stop the run (7.3); tunable
+  repro_runs: 3             # runs per repro level (10.8); frozen
+  vector_tolerance: 0.0001  # max |1 - cos| between ingests (9.4, 10.8 level 3); frozen
+  bootstrap_resamples: 10000  # percentile bootstrap (10.6); frozen
+  bootstrap_seed: 20261221  # numpy PCG64 seed (10.6); frozen
