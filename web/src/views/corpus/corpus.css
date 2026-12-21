@@ -4,6 +4,7 @@
 }
 .corpus__atlas-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1rem;
   margin-bottom: 1rem;
@@ -74,4 +75,171 @@
   font-family: var(--mono);
   font-size: 0.72rem;
   color: var(--ink-2);
+}
+
+/* ---- atlas stage, legend, twin ---- */
+.atlas__stage {
+  position: absolute;
+  inset: 0;
+  outline-offset: -3px;
+}
+.atlas__readout {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  background: var(--paper-2);
+  border-top: 1px solid var(--rule-soft);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  min-height: 2rem;
+}
+.atlas__empty {
+  inset: 1.2rem 1.2rem auto;
+}
+.corpus__fixture {
+  margin: 0 0 0.8rem;
+  font-size: var(--fs-sm);
+  color: var(--amber);
+}
+.atlas__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.legend__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  min-height: 2rem;
+  transition: background-color var(--dur-fast);
+}
+.legend__btn:hover {
+  background: var(--paper-2);
+}
+.legend__btn[aria-pressed='false'] {
+  border-style: dashed;
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.legend__n {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.atlas__twin {
+  margin-top: 1rem;
+  font-size: var(--fs-sm);
+}
+.atlas__twin summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  padding: 0.3rem 0;
+}
+.twin {
+  width: 100%;
+  max-width: 40rem;
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+}
+.twin caption {
+  text-align: left;
+  font-weight: 500;
+  padding-bottom: 0.3rem;
+  color: var(--ink-2);
+}
+.twin th,
+.twin td {
+  padding: 0.3rem 0.8rem 0.3rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: left;
+  font-weight: 400;
+}
+
+/* ---- table controls ---- */
+.lib__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: flex-end;
+  margin-bottom: 0.6rem;
+}
+.lib__field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.lib__field--grow {
+  flex: 1 1 14rem;
+}
+.lib__field input,
+.lib__field select {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lib__clear {
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.lib__count {
+  margin: 0 0 0.6rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  min-height: 1.2em;
+}
+.lib__sort {
+  all: unset;
+  cursor: pointer;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 0.2rem 0;
+}
+.lib__sort:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+.lib__src {
+  margin-left: 0.5rem;
+  font-size: var(--fs-xs);
+  color: var(--archive);
+}
+.lib td .fn-chip {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .atlas {
+    height: 22rem;
+  }
 }
