@@ -16,13 +16,11 @@ A01_573C_ABS4 = "Eine zum Nachteil des Mieters von Absatz 1 oder 3 abweichende V
 LEASE_4_ABS1 = "Der Mieter kann das Mietverhältnis nur mit einer Kündigungsfrist von sechs Monaten"
 
 
-@pytest.mark.skip(reason="P2-A: unskip when triage + convert land")
 def test_a01_triage_text_lane(golden):
     t = golden(str(A01), "convert")[1]
     assert t.page_count == 490 and t.lanes.get("ocr", 0) == 0 and t.lanes.get("text", 0) >= 480
 
 
-@pytest.mark.skip(reason="P2-A: unskip when normalise lands")
 def test_a01_running_header_removed_and_printed_page_read(golden):
     n = golden(str(A01), "normalise")[3]
     doc = m.assemble(n)

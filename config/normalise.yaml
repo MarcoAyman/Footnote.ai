@@ -1,0 +1,43 @@
+# Normalisation (I3, src/footnote/ingest/normalise.py): steps run in this order on every element. Each step has a
+# change-share limit: when the chars a step changes exceed `limit` x the document's chars, the stage warns
+# `normalise_change_share` (the step still runs). Frozen at P2 values (owner P2-A); changing a step bumps
+# normalise.STAGE_VERSION.
+
+steps:
+  printed_page: {limit: 1.0}   # read the printed page from running headers/footers (no text change)
+  furniture: {limit: 0.25}     # remove running headers, footers and page numbers
+  spaces: {limit: 0.05}        # no-break/thin spaces -> " ", zero-width chars removed, runs of spaces -> one
+  soft_hyphen: {limit: 0.02}   # U+00AD removed; at a line end the two lines are joined
+  ligatures: {limit: 0.02}     # U+FB00-FB06 -> ff fi fl ffi ffl st
+  nfc: {limit: 0.02}           # Unicode NFC
+  nb_hyphen: {limit: 0.02}     # U+2011 -> "-"
+  superscript: {limit: 0.02}   # Satz markers as superscript digits glued to the sentence start (P10)
+  blanks: {limit: 0.02}        # "___" (3+) -> "[___]" (P10)
+  dehyphenate: {limit: 0.02}   # "Verwal-" + "tung" -> "Verwaltung" at line ends (also "¬")
+
+# Running furniture: an element in the top or bottom band of a page whose text (digits masked) repeats on at least
+# `furniture_min_share` of the pages (and on at least `furniture_min_pages` pages) is a running header/footer.
+# Docling's page_header/page_footer elements and page-number-only elements in a band are furniture too.
+band: 0.12
+furniture_min_share: 0.3
+furniture_min_pages: 2
+
+# Printed page, read from furniture elements before removal; the first pattern (in this order) that matches wins.
+# Group 1 is the printed page. `of_total: true` patterns only count when group 2 equals the PDF page count.
+printed_page_patterns:
+  - {re: '^\s*[-–]?\s*Seite\s+(\d+)\s+von\s+(\d+)\s*[-–]?\s*$'}
+  - {re: 'Seite\s+(\d+)\s+von\s+\d+'}
+  - {re: 'Page\s+(\d+)\s+of\s+\d+'}
+  - {re: '(?:^|\s)Seite\s+(\d+)\s*$'}
+  - {re: '(?:^|\s)Page\s+(\d+)\s*$'}
+  - {re: '^\s*[-–]\s*(\d+)\s*[-–](?:\s|$)'}
+  - {re: '(?:^|\s)(\d+)\s*/\s*(\d+)\s*$', of_total: true}
+  - {re: '^\s*(\d{1,4})\s*$'}
+  - {re: '^\s*([ivxlcdm]{1,7}|[IVXLCDM]{1,7})\s*$'}
+
+# A band element matching one of these is a page number (furniture even without repetition).
+page_number_patterns:
+  - '^\s*[-–]?\s*(?:Seite|Page|S\.)?\s*\d{1,4}\s*(?:(?:von|of|/)\s*\d{1,4})?\s*[-–]?\s*$'
+
+# Dehyphenation keeps the hyphen when the next word is one of these (German compound elision: "Ein- und Ausgaben").
+dehyphenate_keep_next: [und, oder, bzw, bzw., sowie, bis, als, wie, noch, beziehungsweise, statt, and, or, to]
