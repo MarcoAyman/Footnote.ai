@@ -91,6 +91,8 @@ jobs:
           # Forks have no access to the secret: visible skip. The main repo fails closed when it is empty.
           FORBIDDEN_SKIP_REASON: ${{ github.event.pull_request.head.repo.fork == true && 'fork PR without secret access' || '' }}
         run: bash scripts/forbidden_strings.sh
+      - name: Install poppler (public text reads the synthetic lease PDF)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Public text
         run: python3 scripts/public_text.py
       - name: Honesty

@@ -46,6 +46,7 @@ def test_normalise_xy():
 
 
 def test_same_vectors_give_byte_identical_atlas(settings, tmp_path):
+    pytest.importorskip("umap", reason="umap-learn is in the ingest extra, not in the CI unit job")
     inp = _input()
     blobs = []
     for run in ("a", "b"):

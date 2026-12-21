@@ -37,9 +37,12 @@ def library():
     settings = load_settings(ROOT / "config" / "settings.yaml", env_file=DEFAULT_ENV_PATH, environ=env)
     conn = psycopg.connect(settings.db_conninfo(), connect_timeout=3)
     try:
-        n = conn.execute(
-            "SELECT count(*) FROM documents WHERE scope = 'library' AND status = 'ready' AND searchable"
-        ).fetchone()[0]
+        try:
+            n = conn.execute(
+                "SELECT count(*) FROM documents WHERE scope = 'library' AND status = 'ready' AND searchable"
+            ).fetchone()[0]
+        except psycopg.errors.UndefinedTable:
+            pytest.skip("main database not migrated; run make migrate and make ingest-library")
         if n < MIN_DOCS:
             pytest.skip(f"library not ingested ({n} searchable documents); run make ingest-library")
         yield settings, KeyManager.from_settings(settings), conn

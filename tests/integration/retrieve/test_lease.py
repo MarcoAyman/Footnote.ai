@@ -49,6 +49,9 @@ def lease(db_settings, tmp_path, pool):
     if not LEASE.is_file():
         pytest.skip("data/samples lease missing")
     embedded = _embedder_up(db_settings)
+    if not embedded:
+        # Without vectors the store marks a document `searchable = false`, so it never enters a scope.
+        pytest.skip("needs the Ollama embedder (qwen3-embedding:0.6b) on this machine")
     doc = p.adhoc_doc(LEASE, db_settings)
     run_dir = tmp_path / "run"
     run_dir.mkdir()
