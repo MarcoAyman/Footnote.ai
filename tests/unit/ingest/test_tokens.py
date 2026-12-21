@@ -1,4 +1,4 @@
-"""P2-B token counts (P6): the pinned tokenizer, no special tokens, batch == single."""
+"""Token counts (P6): the pinned tokenizer, no special tokens, batch == single."""
 
 from footnote.ingest.tokens import count_tokens, count_tokens_many
 

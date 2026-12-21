@@ -94,4 +94,4 @@ A turn that fails (`status: failed`) carries `error: {code, message}`; a restart
 `code:no_evidence`, `model`, `verify:none_backed`.
 
 Recorded real bodies for the contract check live in `web/src/api/__recorded__/` (`paths.recorded_dir`), one file per
-exchange, written by the P4 integration job and parsed by `make contract-check`; naming and shape in the README there.
+exchange, written by the recorded-bodies integration test (`tests/integration/api/test_recorded_bodies.py`) and parsed by `make contract-check`; naming and shape in the README there.

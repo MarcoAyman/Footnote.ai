@@ -1,4 +1,4 @@
-"""P2-A on the committed A01 sample (CI text lane): pages 1, 178 and 490 through the text lane and normalise."""
+"""On the committed A01 sample (CI text lane): pages 1, 178 and 490 through the text lane and normalise."""
 
 from pathlib import Path
 

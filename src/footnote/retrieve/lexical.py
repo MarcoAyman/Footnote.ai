@@ -1,4 +1,4 @@
-"""Q3 BM25 arm, in RAM (plan 9.2; P4-A).
+"""Q3 BM25 arm, in RAM (plan 9.2).
 
 PyStemmer Snowball (`retrieval.stemmer_languages`) with a memoised word -> stem map; a document's leaves are stemmed
 with its own language (documents.language), the query with both. Per-document numpy CSR postings; per query the

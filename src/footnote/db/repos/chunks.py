@@ -227,7 +227,7 @@ def list_for_document(
     return [_row(dek, r) for r in rows]
 
 
-# --- P4-A retrieval reads (anchor arm, dense arm, scope, select) ----------------------------------
+# --- retrieval reads (anchor arm, dense arm, scope, select) -----------------------------------------
 
 
 @dataclass(frozen=True)

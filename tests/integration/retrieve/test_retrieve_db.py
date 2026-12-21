@@ -1,4 +1,4 @@
-"""Retrieve on Postgres (P4-A acceptance 2-8): scope + law check, anchor arm, exact dense arm, BM25 from the
+"""Retrieve on Postgres (acceptance 2-8): scope + law check, anchor arm, exact dense arm, BM25 from the
 database, select on stored chunks, and the same query twice giving identical stage details."""
 
 from __future__ import annotations

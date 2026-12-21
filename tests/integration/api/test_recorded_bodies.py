@@ -1,6 +1,6 @@
 """Record real API bodies for the web contract check (Q17): synthetic lease only, real database and Ollama.
 
-Skips until retrieval (P4-A) and the answer stages (P4-B) are built, or when the local models are not reachable.
+Skips until retrieval and the answer stages are built, or when the local models are not reachable.
 Writes one file per exchange into `paths.recorded_dir` (format in its README) with the canonical JSON writer.
 The session is deleted at the end (that exchange is recorded as the last one).
 """
@@ -38,7 +38,7 @@ def _built() -> bool:
 @pytest.fixture(scope="module")
 def client():
     if not LEASE.is_file() or not _built():
-        pytest.skip("P4-A not built or lease missing")
+        pytest.skip("retrieval not built or lease missing")
     s = get_settings()
     with TestClient(create_app(s), base_url=f"http://{HOST}", headers=CSRF) as c:
         yield c

@@ -1,4 +1,4 @@
-"""P4-C on Postgres: compact (status, order, failures, local only), rescue, and a scripted 12-turn session."""
+"""Memory on Postgres: compact (status, order, failures, local only), rescue, and a scripted 12-turn session."""
 
 import json
 

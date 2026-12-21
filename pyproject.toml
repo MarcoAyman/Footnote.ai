@@ -16,11 +16,11 @@ dependencies = [
     "numpy",
     "python-multipart",
     # Core, not ingest: the text lane, page images (/pages/{n}.webp) and token counts run in CI and the API
-    # without torch (P2 spine decision).
+    # without torch.
     "pypdfium2",
     "pillow",
     "tokenizers",
-    # BM25 arm: Snowball stems (German, English) for the in-RAM index (plan 9.2, P4 spine).
+    # BM25 arm: Snowball stems (German, English) for the in-RAM index (plan 9.2).
     "pystemmer>=3",
 ]
 

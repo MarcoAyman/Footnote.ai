@@ -1,4 +1,4 @@
-"""Q1 rewrite: a standalone query for follow-ups (P4-C)."""
+"""Q1 rewrite: a standalone query for follow-ups."""
 
 from __future__ import annotations
 

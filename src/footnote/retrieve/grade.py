@@ -1,4 +1,4 @@
-"""Q4 evidence grade (P4-A).
+"""Q4 evidence grade.
 
 An anchor-arm hit in the fused top 10 means the user named the passage exactly: ok. Otherwise the signal is the best
 dense cosine among the fused top 10, compared with `retrieval.grade_ok_min` / `grade_low_min`. Grade none is a code

@@ -1,4 +1,4 @@
-"""Synthetic PDFs for the P2-A unit tests (pypdfium2 only, standard-14 fonts, synthetic text).
+"""Synthetic PDFs for the ingest unit tests (pypdfium2 only, standard-14 fonts, synthetic text).
 
 `make_pdf(pages)`: each page is a list of `Text(...)`/`Image(...)` items; y is measured from the TOP of the page.
 """

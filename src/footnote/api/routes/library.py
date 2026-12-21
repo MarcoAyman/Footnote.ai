@@ -1,4 +1,4 @@
-"""Library routes (plan 11.5): `GET /library` (documents + status) and `GET /library/atlas` (atlas.bin). Owner: P2-C."""
+"""Library routes (plan 11.5): `GET /library` (documents + status) and `GET /library/atlas` (atlas.bin)."""
 
 from __future__ import annotations
 

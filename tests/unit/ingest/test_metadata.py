@@ -1,4 +1,4 @@
-"""P2-B metadata (I6): DocMeta from page 1 / decision head, ref_laws on chunks, probe warnings, counts-only record."""
+"""Metadata (I6): DocMeta from page 1 / decision head, ref_laws on chunks, probe warnings, counts-only record."""
 
 import importlib.util
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""GET /chunks/{doc8}:{ordinal5}: one chunk as stored, decrypted for display (11.5; P4-D).
+"""GET /chunks/{doc8}:{ordinal5}: one chunk as stored, decrypted for display (11.5).
 
 Visibility as documents._visible: library chunks for anyone; a session upload's chunk only with ?session_id= of its
 own session, else 404. A malformed id -> 400 validation_error.

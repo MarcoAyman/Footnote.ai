@@ -1,4 +1,4 @@
-"""I2 convert: positioned elements per lane (text: pypdfium2; layout + OCR: Docling on CPU). Owner: P2-A.
+"""I2 convert: positioned elements per lane (text: pypdfium2; layout + OCR: Docling on CPU).
 
 Fallback chain per page (brief 3.2): text -> layout -> ocr; layout -> ocr; an OCR error leaves the page empty
 (listed). Without the `ingest` extra (Docling not installed, e.g. CI) layout pages are read by the text lane and OCR

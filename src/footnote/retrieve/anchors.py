@@ -1,4 +1,4 @@
-"""Q2 anchors from the query + the Q3 anchor arm (P4-A).
+"""Q2 anchors from the query + the Q3 anchor arm.
 
 Lexicon rules (config/lexicon.yaml header): abbreviations match case-insensitively right after a trigger (§, §§, Art.,
 Artikel, Section, Sec.); standalone only with exact case, >= 2 capitals and not in `trigger_only`; aliases

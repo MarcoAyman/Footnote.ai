@@ -1,4 +1,4 @@
-"""I6 metadata + probe: document metadata, ref_laws, section probe, locator check (pdftotext). Owner: P2-B.
+"""I6 metadata + probe: document metadata, ref_laws, section probe, locator check (pdftotext).
 
 DocMeta: title (page-1 block, else the manifest title), family, doc_kind (`FAMILY_KIND`), language (library: the
 manifest; uploads: detected in I4), law_abbr (the tree root: the law the document holds), stand (statute page 1:

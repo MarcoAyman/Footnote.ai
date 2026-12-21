@@ -1,4 +1,4 @@
-"""P2-A triage: lane rules on synthetic values, metrics on synthetic PDFs and A01 sample pages, failure codes."""
+"""Triage: lane rules on synthetic values, metrics on synthetic PDFs and A01 sample pages, failure codes."""
 
 import importlib.util
 import sys

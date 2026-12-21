@@ -26,7 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        turns_runner.on_startup(s)  # recover interrupted turns, start the BM25 build (P4-D)
+        turns_runner.on_startup(s)  # recover interrupted turns, start the BM25 build
         try:
             yield
         finally:

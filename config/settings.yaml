@@ -26,7 +26,7 @@ paths:
   web_data_dir: web/public/data               # snapshot files written by `make export` (11.6); frozen
   web_dist_dir: web/dist                      # built web app served by the API (4.1); tunable
   shm_dir: /dev/shm                           # clear temp files for uploads live only here, footnote-<job>/ (4.4); frozen
-  recorded_dir: web/src/api/__recorded__      # real API bodies for the web contract check, written by the P4 integration job; frozen
+  recorded_dir: web/src/api/__recorded__      # real API bodies for the web contract check, written by test_recorded_bodies.py; frozen
 
 db:
   host: 127.0.0.1           # Postgres container publishes on loopback only (4.1); frozen

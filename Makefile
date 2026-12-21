@@ -61,14 +61,14 @@ hooks:
 	git config core.hooksPath .githooks
 
 models:
-	@test -f scripts/ollama_models.sh || { echo "make models: not built yet (phase P1b)" >&2; exit 1; }
+	@test -f scripts/ollama_models.sh || { echo "make models: not built yet" >&2; exit 1; }
 	bash scripts/ollama_models.sh
 
 tokenizer:
 	uv run python scripts/fetch_tokenizer.py
 
 docling-models:
-	@test -f scripts/docling_models.py || { echo "make docling-models: not built yet (phase P2-A)" >&2; exit 1; }
+	@test -f scripts/docling_models.py || { echo "make docling-models: not built yet" >&2; exit 1; }
 	uv run python scripts/docling_models.py
 
 up:

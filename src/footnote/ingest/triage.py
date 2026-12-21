@@ -1,4 +1,4 @@
-"""I1 triage: per page chars, printable, word-likeness, image cover, columns, table guess, rotation, lane. Owner: P2-A.
+"""I1 triage: per page chars, printable, word-likeness, image cover, columns, table guess, rotation, lane.
 
 Lane rules (ingest.triage_* thresholds, plan 5.1, brief 3.2), first match wins:
 

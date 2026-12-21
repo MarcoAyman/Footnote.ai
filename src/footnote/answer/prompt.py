@@ -1,7 +1,7 @@
-"""Q6 prompt: the exact messages (P4-B).
+"""Q6 prompt: the exact messages.
 
-Templates come from config/prompts/answer.yaml and the reply schema from config/answer.schema.json (both
-spine-owned). Earlier turns are re-sent as question + rendered answer with citation labels only; passages of earlier
+Templates come from config/prompts/answer.yaml and the reply schema from config/answer.schema.json.
+Earlier turns are re-sent as question + rendered answer with citation labels only; passages of earlier
 turns are never re-sent. Notes are rendered exactly as `memory.tracker.render_notes` counts them.
 """
 

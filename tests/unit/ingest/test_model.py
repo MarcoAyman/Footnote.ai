@@ -1,4 +1,4 @@
-"""P2 spine: ingestion interfaces (offset convention, stage table, codes)."""
+"""Ingestion interfaces (offset convention, stage table, codes)."""
 
 import importlib
 import inspect
@@ -69,7 +69,7 @@ def test_families_and_codes_are_complete():
 
 def test_leaf_max_plus_header_fits_the_embedder(settings):
     c = settings.chunking
-    header_budget = 512  # trail headers are short; P2-B asserts the real maximum
+    header_budget = 512  # trail headers are short; the chunk tests assert the real maximum
     assert (
         c.leaf_hard_max_tokens * settings.memory.estimate_factor + header_budget
         <= c.header_plus_leaf_max_tokens

@@ -1,4 +1,4 @@
-"""Layout + OCR lanes (I2, decision P5): Docling on CPU, models offline, RapidOCR for scans. Owner: P2-A.
+"""Layout + OCR lanes (I2, decision P5): Docling on CPU, models offline, RapidOCR for scans.
 
 `convert_range(ctx, start, end, ocr=...)` converts one contiguous page range and returns `{page: [Element]}`:
 

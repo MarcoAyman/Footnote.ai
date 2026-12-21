@@ -1,4 +1,4 @@
-"""I9 atlas (library only): UMAP 2-D over every library leaf vector. Owner: P2-C.
+"""I9 atlas (library only): UMAP 2-D over every library leaf vector.
 
 Reads every searchable library leaf vector from Postgres in (document id, ordinal) order and fits UMAP with a fixed
 seed on one thread, so the same vectors give the same bytes. Files in `paths.atlas_dir` (copies in the stage dir):

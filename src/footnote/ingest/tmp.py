@@ -1,7 +1,6 @@
-"""/dev/shm/footnote-<job>/ work directories (plan 4.4): clear temp files for uploads live only here. Owner: P2-A.
+"""/dev/shm/footnote-<job>/ work directories (plan 4.4): clear temp files for uploads live only here.
 
-Built by the P2 spine so the pipeline runs end to end; P2-A owns it from here (`tmpdir_env`: the TMPDIR switch for
-Docling).
+`tmpdir_env` is the TMPDIR switch for Docling.
 """
 
 from __future__ import annotations

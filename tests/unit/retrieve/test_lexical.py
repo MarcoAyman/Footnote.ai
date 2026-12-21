@@ -1,4 +1,4 @@
-"""BM25 in RAM (P4-A acceptance 3, unit part): stemming, deterministic ranks, IDF over the scope, drops."""
+"""BM25 in RAM (acceptance 3, unit part): stemming, deterministic ranks, IDF over the scope, drops."""
 
 from __future__ import annotations
 

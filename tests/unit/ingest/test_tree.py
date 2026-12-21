@@ -1,4 +1,4 @@
-"""P2-B tree (I4): statutes (DE, EN, EU), decisions, guidance, contracts, generic, on synthetic normalised text."""
+"""Tree (I4): statutes (DE, EN, EU), decisions, guidance, contracts, generic, on synthetic normalised text."""
 
 from footnote.ingest import model as m
 from footnote.ingest import tree as tr

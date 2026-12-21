@@ -1,4 +1,4 @@
-"""Text lane (I2, decision P5): born-digital pages read with pypdfium2, one Element per row segment. Owner: P2-A.
+"""Text lane (I2, decision P5): born-digital pages read with pypdfium2, one Element per row segment.
 
 Reading order is top to bottom, then left to right inside a row (the lane only gets single-column pages; columns
 and tables go to the layout lane). Every element carries word boxes (runs of non-space chars) so quote boxes can be

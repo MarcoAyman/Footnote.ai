@@ -1,4 +1,4 @@
-"""P2-A Docling lanes: page ranges, model versions, word-box alignment, TMPDIR confinement (fake and real Docling)."""
+"""Docling lanes: page ranges, model versions, word-box alignment, TMPDIR confinement (fake and real Docling)."""
 
 import importlib.util
 import json

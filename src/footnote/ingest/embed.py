@@ -1,4 +1,4 @@
-"""I7 embed: leaf vectors on this machine (Ollama /api/embed, qwen3-embedding:0.6b, digest-pinned). Owner: P2-C.
+"""I7 embed: leaf vectors on this machine (Ollama /api/embed, qwen3-embedding:0.6b, digest-pinned).
 
 Leaves only, in ordinal order. Input per leaf = `chunk.header() + "\\n" + chunk.text`. Native Ollama endpoint with
 `truncate: false` and `num_ctx` from settings; a text too long for the window is an error, never a silent cut.

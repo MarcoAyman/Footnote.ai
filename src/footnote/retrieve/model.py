@@ -1,4 +1,4 @@
-"""Query-time interfaces (spine-owned, P4; builders request changes, never edit).
+"""Query-time interfaces.
 
 One file holds every shape that crosses a P4 module boundary: the query stage table Q0-Q10 (plan 5.2), the `detail`
 payload each stage writes into its `StageRecord` (what the glass box shows, 11.3), the retrieval types (anchors,

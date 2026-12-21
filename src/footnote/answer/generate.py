@@ -1,4 +1,4 @@
-"""Q7 generate: one schema-valid answer (P4-B).
+"""Q7 generate: one schema-valid answer.
 
 The answer schema is small, so it is validated here by a minimal JSON-schema walker (type, enum, required,
 additionalProperties, items, min/maxLength, min/maxItems, minimum, pattern) instead of a jsonschema dependency. Error

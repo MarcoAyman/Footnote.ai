@@ -1,4 +1,4 @@
-"""law_check (P4-A acceptance 2, unit part): held / cited / missing, mixed questions refuse."""
+"""law_check (acceptance 2, unit part): held / cited / missing, mixed questions refuse."""
 
 from __future__ import annotations
 

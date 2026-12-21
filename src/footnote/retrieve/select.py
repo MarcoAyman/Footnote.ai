@@ -1,4 +1,4 @@
-"""Q5 select: spend the context budget on blocks [S1]..[Sn] (P4-A).
+"""Q5 select: spend the context budget on blocks [S1]..[Sn].
 
 Walk the fused leaves in rank order. A leaf's block is its parent (the §, capped and windowed at <= 900 tokens by
 ingest) when the parent fits the remaining budget and does not overlap a block already taken, else the leaf itself.

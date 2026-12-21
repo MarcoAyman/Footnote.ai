@@ -1,4 +1,4 @@
-"""I8 encrypt + store: one document atomically (documents, pages, chunks), fingerprint (9.4). Owner: P2-C.
+"""I8 encrypt + store: one document atomically (documents, pages, chunks), fingerprint (9.4).
 
 One transaction per document. Library: any earlier row with the same id is replaced (session attachments are
 restored). Upload: the row the route created is filled in. Unsearchable documents (B29, C08, C20) are stored

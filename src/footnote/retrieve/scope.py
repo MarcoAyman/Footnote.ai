@@ -1,4 +1,4 @@
-"""Q2 scope + the code-level law check (P4-A).
+"""Q2 scope + the code-level law check.
 
 The scope is the set of documents one query may search (4.5): a session's attached library documents and its uploads,
 or the ready library for a stateless ask, narrowed to `document_ids`. Laws are compared uppercase: `held_laws` from

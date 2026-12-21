@@ -1,4 +1,4 @@
-"""I4 tree + page map: one source of truth (statutes, `Section n`, decisions, clauses, generic). Owner: P2-B.
+"""I4 tree + page map: one source of truth (statutes, `Section n`, decisions, clauses, generic).
 
 The tree indexes the one document text that `model.assemble` builds (decision P1); every node is a
 `[char_start, char_end)` slice of it, pages come from the page map. The text is read line by line (a line is an

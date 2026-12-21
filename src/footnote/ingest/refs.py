@@ -1,4 +1,4 @@
-"""Laws cited by a passage (`chunks.ref_laws`, P9). Owner: P2-B.
+"""Laws cited by a passage (`chunks.ref_laws`, P9).
 
 A citation is a trigger (`§`, `§§`, `Art.`, `Artikel`, `Section`, `Article`) followed by reference tokens (numbers,
 Abs./Satz/Nr./Buchst., `bis`, `und`, letters `a`/`aa`) and then a law abbreviation: `§ 573c Abs. 1 BGB`,

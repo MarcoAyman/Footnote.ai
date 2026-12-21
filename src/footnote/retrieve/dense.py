@@ -1,4 +1,4 @@
-"""Q3 dense arm: exact pgvector search, no HNSW (D2; P4-A).
+"""Q3 dense arm: exact pgvector search, no HNSW (D2).
 
 The query is embedded alone (embedding.query_one_at_a_time) with the Qwen3 instruction from prompts/answer.yaml, so
 its vector does not depend on what else is in a batch. The search is a full scan ordered by cosine distance: there is

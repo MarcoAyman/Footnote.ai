@@ -1,6 +1,6 @@
-"""The query pipeline Q0-Q10 and the background turn runner (P4-D).
+"""The query pipeline Q0-Q10 and the background turn runner.
 
-`run_query` composes retrieve/ (P4-A), answer/ (P4-B) and memory/ (P4-C) and is shared by the turn runner,
+`run_query` composes retrieve/, answer/ and memory/ and is shared by the turn runner,
 POST /ask, `footnote ask` and the eval run (stateless when `req.session_id` is None: no DB writes, no memory).
 `TurnRunner` executes stored turns in a thread pool (`api.turn_workers`), one session strictly in seq order, writes
 one encrypted trace per stage (traces.insert: summary = counts/codes from rec.input/output/notes, payload = the full
@@ -606,7 +606,7 @@ _ATLAS: dict[str, Any] = {}
 
 
 def _atlas_xy(fused: list[Any], settings: Settings) -> tuple[float, float] | None:
-    """Centroid (0..1) of the fused top-k leaves in the P2-C atlas export; None when no atlas exists."""
+    """Centroid (0..1) of the fused top-k leaves in the atlas export; None when no atlas exists."""
     import json
 
     d = settings.resolve(settings.paths.atlas_dir)
@@ -925,7 +925,7 @@ def _citations_of(raw: Any) -> list[Citation]:
 def load_history(
     conn: Any, session_id: uuid.UUID, before_seq: int | None, *, keys: Any
 ) -> tuple[list[HistoryTurn], list[Note]]:
-    """Earlier complete turns (failed never) as `HistoryTurn` plus the notes in force (P4-C `load_notes`), oldest
+    """Earlier complete turns (failed never) as `HistoryTurn` plus the notes in force (`load_notes`), oldest
     first. A turn with a note is dropped from the full turns by the tracker, not here."""
     from footnote.db.repos import turns
     from footnote.memory import compact as mem_compact

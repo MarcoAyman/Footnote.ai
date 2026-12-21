@@ -1,4 +1,4 @@
-"""I3 normalise: clean without losing positions (config/normalise.yaml), with an edit ledger. Owner: P2-A.
+"""I3 normalise: clean without losing positions (config/normalise.yaml), with an edit ledger.
 
 Every step yields edits `(start, end, replacement)` on the current text of one element. Applying them keeps the
 element's word boxes aligned (each box's [start, end) is remapped; a box whose text was deleted is dropped) and adds

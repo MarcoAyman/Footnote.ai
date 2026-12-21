@@ -1,4 +1,4 @@
-"""P2-A convert: text lane elements, word boxes, superscripts, margin numbers, fallbacks, canary, failure codes."""
+"""Convert: text lane elements, word boxes, superscripts, margin numbers, fallbacks, canary, failure codes."""
 
 import importlib.util
 import logging

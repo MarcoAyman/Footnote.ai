@@ -1,4 +1,4 @@
-"""Turn routes: 202 + polling (11.5; P4-D).
+"""Turn routes: 202 + polling (11.5).
 
 POST checks, before anything is stored (Q0): session exists (404) / deleting (409 session_deleting) / compacting
 (409 compaction_in_progress) / turn_count >= max_turns (409 turn_cap_reached) / message > max_message_chars (422) /

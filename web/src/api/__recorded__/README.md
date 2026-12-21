@@ -3,7 +3,7 @@
 Real response bodies from the local API, one file per exchange, parsed by `make contract-check`
 (`src/api/contract.test.ts`) with the zod schemas in `src/api/schemas.ts`.
 
-- Written by the P4 integration job (and refreshed by it); the CI integration job diffs a fresh recording against
+- Written (and refreshed) by `tests/integration/api/test_recorded_bodies.py`; the CI integration job diffs a fresh recording against
   the committed copy, the web job parses every file. Do not hand-edit bodies.
 - File name: `<method>_<route-name>[_<case>].json`, e.g. `get_health.json`, `get_turn_refused.json`,
   `post_sessions_turns_409_compaction.json`.

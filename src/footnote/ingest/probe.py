@@ -1,4 +1,4 @@
-"""I6 section probe + locator check (plan 10.1, decision I6). Owner: P2-B.
+"""I6 section probe + locator check (plan 10.1, decision I6).
 
 - Section probe: every distinct (namespace, section) of a statute-like tree (§ n, Art. n, `Section n`, UStAE
   Abschnitt) is looked up by anchor among the leaves; it is found when a leaf carries that anchor and starts on a

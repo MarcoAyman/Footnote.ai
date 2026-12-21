@@ -1,4 +1,4 @@
-"""Q8 verify: prove every quote (P4-B).
+"""Q8 verify: prove every quote.
 
 A quote survives when, after `normalise` on both sides, it is a substring of the passage it names and it has at
 least `min_quote_words` words (or it is the whole text of a leaf of that block). Its document offsets come back

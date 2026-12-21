@@ -1,4 +1,4 @@
-"""P2-A tmp: the /dev/shm work dir is gone after success and after an exception; TMPDIR points into it."""
+"""Tmp: the /dev/shm work dir is gone after success and after an exception; TMPDIR points into it."""
 
 import os
 import stat

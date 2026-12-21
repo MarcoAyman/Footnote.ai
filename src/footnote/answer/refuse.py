@@ -1,4 +1,4 @@
-"""Q9 refuse: never answer from general knowledge (P4-B)."""
+"""Q9 refuse: never answer from general knowledge."""
 
 from __future__ import annotations
 

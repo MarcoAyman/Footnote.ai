@@ -1,4 +1,4 @@
-"""The ingestion worker (plan 4.1, 6): claim a job, run the pipeline, finish or fail the job. Owner: P2-C.
+"""The ingestion worker (plan 4.1, 6): claim a job, run the pipeline, finish or fail the job.
 
 `footnote worker [--once]`: the janitor runs first (finish deletes, requeue stale jobs), then the loop polls the
 `jobs` table every `worker.poll_interval_s`. One job at a time. A job whose session is deleted meanwhile is

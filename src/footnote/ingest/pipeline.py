@@ -522,7 +522,7 @@ def enqueue_upload(conn: Any, document_id: uuid.UUID) -> int:
 def ingest_upload(document_id: uuid.UUID, *, job: str, settings: Settings | None = None) -> DocOutcome:
     """Decrypt the blob into memory, run every stage, trace each one; the store stage sets `ready`.
 
-    The caller (worker loop, P2-C) finishes or fails the job from the outcome. A missing row = `cancelled`.
+    The caller (worker loop) finishes or fails the job from the outcome. A missing row = `cancelled`.
     """
     from footnote.crypto.blobs import read_blob
     from footnote.crypto.keys import get_key_manager

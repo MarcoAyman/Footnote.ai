@@ -1,4 +1,4 @@
-"""Sessions + memory routes (11.5; P4-D).
+"""Sessions + memory routes (11.5).
 
 DELETE runs db.session_delete (9.3) and drops the session's BM25 postings (evictor registered below).
 PATCH to provider nvidia on a session with uploads is allowed (the UI shows the confirm step).

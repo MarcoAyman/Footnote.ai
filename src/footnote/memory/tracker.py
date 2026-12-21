@@ -1,4 +1,4 @@
-"""Q10 tracker: compact after a complete answer when the projected next request crosses the line (P4-C)."""
+"""Q10 tracker: compact after a complete answer when the projected next request crosses the line."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""P2 spine: stage order, resume by fingerprint, failure codes, unsearchable documents (fake stages)."""
+"""Pipeline: stage order, resume by fingerprint, failure codes, unsearchable documents (fake stages)."""
 
 import numpy as np
 import pytest

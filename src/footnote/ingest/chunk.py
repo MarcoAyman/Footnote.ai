@@ -1,4 +1,4 @@
-"""I5 chunk: dispatch to chunk_law / chunk_generic by family, coverage audit, hard leaf max. Owner: P2-B.
+"""I5 chunk: dispatch to chunk_law / chunk_generic by family, coverage audit, hard leaf max.
 
 Both chunkers share one engine (`build_chunks`): it walks the I4 tree, turns every leaf-level node (Abs., block,
 editorial note, Rn., table, sub-clause) into one or more leaves, and gives every leaf a parent (its §, decision

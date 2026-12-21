@@ -1,4 +1,4 @@
-"""Window budgets, the pre-call check and the truncation guard (plan 8, Q5-Q7; P4-C)."""
+"""Window budgets, the pre-call check and the truncation guard (plan 8, Q5-Q7)."""
 
 from __future__ import annotations
 

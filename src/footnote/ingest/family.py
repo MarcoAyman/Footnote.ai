@@ -1,4 +1,4 @@
-"""Family detection for documents outside the library profile (uploads, ad-hoc PDFs). Owner: P2-B.
+"""Family detection for documents outside the library profile (uploads, ad-hoc PDFs).
 
 Library documents carry their family from the profile; this runs only when `DocSource.family` is None. It scores
 cue phrases in the first pages plus the numbering the tree found, and falls back to F11 (brochure / generic) when

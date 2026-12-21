@@ -1,4 +1,4 @@
-"""Fixtures for the P2-C store / worker tests (integration: they need the running Postgres).
+"""Fixtures for the store / worker tests (integration: they need the running Postgres).
 
 `db_settings` points the app at the throwaway database with all migrations applied, a temp blobs dir and a
 temp keystore. `artefacts(text)` builds synthetic tree / metadata / embed artefacts whose page text, chunk text,

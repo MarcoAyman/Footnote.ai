@@ -1,4 +1,4 @@
-"""parse_anchors table (P4-A acceptance 1) and the lexicon loader."""
+"""parse_anchors table (acceptance 1) and the lexicon loader."""
 
 from __future__ import annotations
 

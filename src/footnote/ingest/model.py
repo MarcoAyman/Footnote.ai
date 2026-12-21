@@ -631,19 +631,17 @@ class StageSpec(_M):
     index: int
     name: str
     scope: Literal["run", "doc"]
-    owner: str
     target: str | None  # "module:function" for per-document stages
     deps: tuple[int, ...] = ()  # per-document stages whose artefacts are passed in, in this order
 
 
 STAGES: tuple[StageSpec, ...] = (
-    StageSpec(index=0, name="fetch", scope="run", owner="spine", target=None),
-    StageSpec(index=1, name="triage", scope="doc", owner="P2-A", target="footnote.ingest.triage:triage"),
+    StageSpec(index=0, name="fetch", scope="run", target=None),
+    StageSpec(index=1, name="triage", scope="doc", target="footnote.ingest.triage:triage"),
     StageSpec(
         index=2,
         name="convert",
         scope="doc",
-        owner="P2-A",
         target="footnote.ingest.convert:convert",
         deps=(1,),
     ),
@@ -651,31 +649,21 @@ STAGES: tuple[StageSpec, ...] = (
         index=3,
         name="normalise",
         scope="doc",
-        owner="P2-A",
         target="footnote.ingest.normalise:normalise",
         deps=(2,),
     ),
-    StageSpec(
-        index=4, name="tree", scope="doc", owner="P2-B", target="footnote.ingest.tree:build_tree", deps=(3,)
-    ),
-    StageSpec(
-        index=5, name="chunk", scope="doc", owner="P2-B", target="footnote.ingest.chunk:chunk", deps=(4,)
-    ),
+    StageSpec(index=4, name="tree", scope="doc", target="footnote.ingest.tree:build_tree", deps=(3,)),
+    StageSpec(index=5, name="chunk", scope="doc", target="footnote.ingest.chunk:chunk", deps=(4,)),
     StageSpec(
         index=6,
         name="metadata",
         scope="doc",
-        owner="P2-B",
         target="footnote.ingest.metadata:extract_metadata",
         deps=(4, 5),
     ),
-    StageSpec(
-        index=7, name="embed", scope="doc", owner="P2-C", target="footnote.ingest.embed:embed", deps=(6,)
-    ),
-    StageSpec(
-        index=8, name="store", scope="doc", owner="P2-C", target="footnote.ingest.store:store", deps=(4, 6, 7)
-    ),
-    StageSpec(index=9, name="atlas", scope="run", owner="P2-C", target=None),
+    StageSpec(index=7, name="embed", scope="doc", target="footnote.ingest.embed:embed", deps=(6,)),
+    StageSpec(index=8, name="store", scope="doc", target="footnote.ingest.store:store", deps=(4, 6, 7)),
+    StageSpec(index=9, name="atlas", scope="run", target=None),
 )
 STAGE_BY_NAME: dict[str, StageSpec] = {s.name: s for s in STAGES}
 DOC_STAGES: tuple[StageSpec, ...] = tuple(s for s in STAGES if s.scope == "doc")

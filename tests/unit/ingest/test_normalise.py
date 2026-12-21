@@ -1,4 +1,4 @@
-"""P2-A normalise: furniture + printed page, each text step, word boxes stay aligned, ledger, change-share warn."""
+"""Normalise: furniture + printed page, each text step, word boxes stay aligned, ledger, change-share warn."""
 
 import pytest
 

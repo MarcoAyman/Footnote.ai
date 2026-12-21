@@ -1,4 +1,4 @@
-"""P2-B chunk (I5): slice invariant per family, ordinals, anchors, splitting, parents, coverage, determinism."""
+"""Chunk (I5): slice invariant per family, ordinals, anchors, splitting, parents, coverage, determinism."""
 
 import importlib.util
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Shared types that cross module boundaries (spine-owned; builders request changes, never edit).
+"""Shared types that cross module boundaries.
 
 Holds: deterministic id helpers (plan 6, 10.8), the closed status enums stored in Postgres (6), the provider enum
 (7.1), the stage record + envelope every stage writes and the glass box reads (5), the provider status shape

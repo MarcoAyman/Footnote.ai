@@ -1,6 +1,6 @@
 """CI text lane goldens (core deps only: pypdfium2 + poppler; committed samples). Unskip as each stage lands.
 
-Expected values were read from the PDFs with pdftotext on 2026-12-21 (P2 spine).
+Expected values were read from the PDFs with pdftotext on 2026-12-21.
 """
 
 from footnote.ingest import model as m

@@ -1,4 +1,4 @@
-"""Compaction notes + overflow rescue (plan 8; P4-C).
+"""Compaction notes + overflow rescue (plan 8).
 
 Notes always run on the local model (`memory.note_provider`), never cloud, one call per turn, oldest first. A note
 is stored as the JSON of `config/note.schema.json` (turn, user_message, reply_gave, sources) in `notes.note_enc`.

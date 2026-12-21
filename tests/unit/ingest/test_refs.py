@@ -1,4 +1,4 @@
-"""P2-B ref_laws (P9): laws cited, uppercase, sorted, unique, never the held law."""
+"""Ref_laws (P9): laws cited, uppercase, sorted, unique, never the held law."""
 
 from footnote.ingest.refs import cited_laws
 

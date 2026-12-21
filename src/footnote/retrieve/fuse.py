@@ -1,4 +1,4 @@
-"""Q4 weighted RRF fusion (P4-A).
+"""Q4 weighted RRF fusion.
 
 score(leaf) = sum over arms of weight / (k + rank), summed in the fixed arm order anchor, bm25, dense. The same text
 in two places (a statute shipped twice, a guidance quoting a law) is one hit only when both copies are the same law

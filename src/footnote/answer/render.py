@@ -1,4 +1,4 @@
-"""Rendered answer + API citations (P4-B).
+"""Rendered answer + API citations.
 
 The answer text holds only backed sentences, each followed by its surviving citations renumbered 1..m in
 first-use order ("[1][2]"). Sentences whose citations were all cut are returned apart (`unbacked`, shown under

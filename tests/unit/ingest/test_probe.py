@@ -1,4 +1,4 @@
-"""P2-B section probe + locator check (I6) on synthetic trees; pdftotext is replaced by page texts."""
+"""Section probe + locator check (I6) on synthetic trees; pdftotext is replaced by page texts."""
 
 import importlib.util
 from pathlib import Path
