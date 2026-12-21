@@ -1,0 +1,10 @@
+# Local answerer for Footnote.ai (plan 7.1). Built by `make models` as `qwen3.5:9b-16k`.
+# The shipped qwen3.5 sets presence_penalty 1.5, which pushes the model away from copying context:
+# the opposite of a verbatim quote. Thinking is off by default; it is a per-request switch
+# (reasoning_effort), not a Modelfile setting.
+FROM qwen3.5:9b
+PARAMETER num_ctx 16384
+PARAMETER presence_penalty 0
+PARAMETER temperature 0
+PARAMETER top_k 1
+PARAMETER repeat_penalty 1
