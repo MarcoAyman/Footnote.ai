@@ -297,6 +297,9 @@ def corpus(pool, keys) -> Corpus:
     from footnote.db.repos import chunks, documents, sessions
 
     with pool.connection() as conn:
+        # Library rows left by other test packages were sealed under their own keystores: a library-wide BM25
+        # build would fail to open them. This package's tests only need their own corpus.
+        conn.execute("DELETE FROM documents WHERE scope = 'library'")
         bgb = insert_library(conn, keys, STATUTE, name="bgb.pdf", law="BGB", stand="2025-01-01", seed=1)
         bgb_copy = insert_library(conn, keys, STATUTE, name="bgb2.pdf", law="BGB", stand="2025-01-01", seed=2)
         bgb_old = insert_library(

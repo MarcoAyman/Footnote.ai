@@ -1,4 +1,4 @@
-"""Acceptance 2 on the real library (the main database, read-only): the StGB question is refused at Q2, a UStG
+"""Acceptance 2 on the real library (the main database, read-only): a law it neither holds nor cites is refused at Q2, a UStG
 question reaches Q3 with >= 1 hit. Skipped until the library ingest has run (fewer than MIN_DOCS searchable library
 documents, or none holding or citing UStG): run `make ingest-library` first, then
 `uv run pytest -q -m integration tests/integration/retrieve/test_library.py`.
@@ -19,7 +19,9 @@ from footnote.types import StageStatus
 
 ROOT = Path(__file__).resolve().parents[3]
 MIN_DOCS = 20
-STGB_Q = "Ist Diebstahl nach § 242 StGB strafbar?"
+# Laws to ask about for the Q2 refusal, in order: the first one the library neither holds nor cites is used. The
+# library itself decides: the UStAE, for one, cites the StGB, so StGB alone would make the check data-dependent.
+REFUSE_LAWS = ("StGB", "JArbSchG", "TierSchG", "BJagdG", "WaffG")
 USTG_Q = "Wann muss nach § 14 UStG eine Rechnung ausgestellt werden?"
 
 
@@ -45,14 +47,18 @@ def library():
         conn.close()
 
 
-def test_stgb_refused_at_q2_and_ustg_reaches_q3(library):
+def test_law_out_of_scope_refused_at_q2_and_ustg_reaches_q3(library):
     settings, keys, conn = library
     lex = anc.load_lexicon(settings)
     scope = resolve_scope(conn, session_id=None, document_ids=None, keys=keys)
     if "USTG" not in scope.held_laws + scope.cited_laws:
         pytest.skip("no library document holds or cites UStG yet")
-    _, refusal = law_check(anc.parse_anchors(STGB_Q, lex), scope)
-    assert refusal is not None and refusal.stage == 2 and refusal.codes == ["law_not_in_scope:STGB"]
+    known = set(scope.held_laws + scope.cited_laws)
+    law = next((a for a in REFUSE_LAWS if a.upper() not in known), None)
+    if law is None:
+        pytest.skip("the library holds or cites every law in REFUSE_LAWS")
+    _, refusal = law_check(anc.parse_anchors(f"Was regelt § 1 {law}?", lex), scope)
+    assert refusal is not None and refusal.stage == 2 and refusal.codes == [f"law_not_in_scope:{law.upper()}"]
     qa = anc.parse_anchors(USTG_Q, lex)
     _, refusal = law_check(qa, scope)
     assert refusal is None
