@@ -1,0 +1,9 @@
+{
+  "placeholder": true,
+  "run_id": null,
+  "created_at": null,
+  "provider": null,
+  "lock_sha256": null,
+  "runs_per_provider": null,
+  "metrics": []
+}
