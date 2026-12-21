@@ -137,11 +137,11 @@ def test_english_sections_take_the_title_line():
         [
             "Section 573c",
             "Notice periods for ordinary termination",
-            "(1) Notice of termination is permissible at the latest on the third working day of a calendar month.",
-            "(2) In the case of residential space let for temporary use only, a shorter notice period may be agreed.",
+            "(1) A party gives notice in writing before the month ends.",
+            "(2) Short lets may use a shorter period.",
             "Section 574",
             "Objection by the lessee to termination",
-            "(1) The lessee may object to the termination and demand continuation of the lease from the lessor.",
+            "(1) The tenant may object in writing.",
         ]
     ]
     t = parse(norm(pages), m.Family.F1, language="en")
