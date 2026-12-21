@@ -9,7 +9,8 @@ Models come from `ingest.docling_artifacts_dir` (`make docling-models`, `models.
 manifest the lane reports itself unavailable and convert falls back (note `docling_unavailable`). Docling runs with
 TMPDIR/TEMP/TMP pointed at `ctx.workdir` (P15) so nothing clear lands outside the job's /dev/shm directory.
 
-Labels map to `ElementKind` (section_header/title -> HEADING, page_header/page_footer -> PAGE_HEADER/PAGE_FOOTER,
+Element text is verbatim: Docling's line joining is replaced by a plain one (see `_verbatim_lines`). Labels map to
+`ElementKind` (section_header/title -> HEADING, page_header/page_footer -> PAGE_HEADER/PAGE_FOOTER,
 table -> TABLE with rows "a | b" joined by "\\n", footnote, caption, list_item). Boxes are PDF points, top-left
 origin. Word boxes come from Docling's page cells (word cells of the text layer, OCR text lines on scans), each cell
 split into whitespace tokens with a proportional x split, and matched in order against the element text; a token
@@ -90,17 +91,37 @@ def _ocr_lang(settings) -> str:
     return f"iso:{langs[0]}" if langs else "iso:de"
 
 
+def _verbatim_lines(self, lines: list[str]) -> str:
+    """Docling's PageAssembleModel.sanitize_text, verbatim: the cluster's lines joined by one space.
+
+    Docling's own version drops line-end hyphens by English rules ("Ein-" + "und" -> "Einund") and replaces
+    typographic characters with ASCII („…“ -> "…"), so quotes would no longer be verbatim. Normalise does both jobs
+    German-aware and records every edit in its ledger (P1: one offset space).
+    """
+    return " ".join(ln for ln in lines if ln)
+
+
+def _install_verbatim_text() -> None:
+    from docling.models.stages.page_assemble.page_assemble_model import PageAssembleModel
+
+    PageAssembleModel.sanitize_text = (
+        _verbatim_lines  # process-global, idempotent: only this lane runs Docling
+    )
+
+
 def _converter(settings, *, ocr: bool):
     """One cached DocumentConverter per (models dir, lane, OCR language): model loading costs seconds."""
     art = _artifacts(settings)
     key = (str(art), ocr, _ocr_lang(settings))
     if key in _CONVERTERS:
         return _CONVERTERS[key]
+    from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
     from docling.datamodel.accelerator_options import AcceleratorOptions
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
+    _install_verbatim_text()
     opts = PdfPipelineOptions(
         artifacts_path=art,
         do_ocr=ocr,
@@ -112,7 +133,9 @@ def _converter(settings, *, ocr: bool):
     )
     if ocr:
         opts.ocr_options = RapidOcrOptions(lang=[key[2]], backend="onnxruntime", force_full_page_ocr=True)
-    conv = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
+    # pypdfium2 backend: the same text layer as the text lane, verbatim ("„…“"); docling-parse folds quotes to ASCII
+    fmt = PdfFormatOption(pipeline_options=opts, backend=PyPdfiumDocumentBackend)
+    conv = DocumentConverter(format_options={InputFormat.PDF: fmt})
     _CONVERTERS[key] = conv
     return conv
 
