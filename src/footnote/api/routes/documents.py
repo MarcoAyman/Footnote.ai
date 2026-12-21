@@ -16,7 +16,7 @@ import re
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -62,6 +62,10 @@ class DocumentOut(BaseModel):
     unsearchable_reason: str | None
     warnings: dict[str, Any]
     created_at: datetime
+    # library only (from the corpus manifest); null for session uploads
+    redistributable: Literal["yes", "no", "open-licence"] | None = None
+    licence: str | None = None
+    source_url: str | None = None
 
 
 class DocumentList(BaseModel):

@@ -247,3 +247,21 @@ def test_canary_in_upload_never_in_clear(env, tmp_path, monkeypatch, caplog):
 
     assert canary.encode() not in blob_path(uuid.UUID(r.json()["id"])).read_bytes()
     assert canary not in caplog.text
+
+
+def test_library_carries_licence_fields(env):
+    from footnote.db.pool import connection
+    from footnote.db.repos import documents
+
+    _s, client, keys = env()
+    with connection() as conn:
+        lib = documents.insert_library(
+            conn,
+            keys=keys,
+            file_bytes=uuid.uuid4().bytes,
+            name="A01_bgb.pdf",
+            title="BGB",
+            ingest_run_id=None,
+        )
+    d = next(x for x in client.get("/api/v1/library").json()["documents"] if x["id"] == str(lib.id))
+    assert d["redistributable"] == "yes" and d["licence"] and d["source_url"].startswith("https://")

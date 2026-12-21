@@ -224,6 +224,10 @@ export const Document = z.object({
   unsearchable_reason: nullish(z.string()),
   warnings: def(z.record(z.string(), z.unknown()), {}),
   created_at: z.string(),
+  /** Library documents only (GET /library, from the corpus manifest). */
+  redistributable: nullish(Redistributable),
+  licence: nullish(z.string()),
+  source_url: nullish(z.string()),
 });
 
 export const DocumentList = z.object({ documents: z.array(Document) });

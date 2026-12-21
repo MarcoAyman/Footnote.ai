@@ -71,7 +71,7 @@ Request and response models are the pydantic classes in `src/footnote/api/schema
 | `GET /health` | 200 | `HealthResponse` | |
 | `GET /providers` | 200 | `ProvidersResponse` | light probe, never loads a model |
 | `POST /providers/probe` | 200 | `ProvidersResponse` | full one-token probe |
-| `GET /library`, `GET /library/atlas` | 200 | library models | |
+| `GET /library`, `GET /library/atlas` | 200 | library models | each library document also carries `redistributable` (`yes`/`no`/`open-licence`), `licence` and `source_url` from the corpus manifest (null for session uploads) |
 | `GET /sessions` | 200 | `SessionList` | newest first, deleting sessions hidden |
 | `POST /sessions` | 201 | `SessionOut` | title defaults to `Neue Sitzung`, provider and thinking to settings |
 | `GET /sessions/{sid}` | 200 | `SessionOut` | 404 unknown, 409 `session_deleting` |
