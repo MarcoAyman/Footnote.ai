@@ -195,3 +195,16 @@ def finish(
         ),
     )
     return cur.rowcount > 0
+
+
+def recover_running(conn: psycopg.Connection) -> list[uuid.UUID]:
+    """Startup recovery: turns a dead process left `running` become `failed` with error_code `interrupted`."""
+    rows = conn.execute(
+        "UPDATE turns SET status = 'failed', error_code = 'interrupted' WHERE status = 'running' RETURNING id"
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def seq_of(conn: psycopg.Connection, tid: uuid.UUID) -> int | None:
+    r = conn.execute("SELECT seq FROM turns WHERE id = %s", (tid,)).fetchone()
+    return r[0] if r else None

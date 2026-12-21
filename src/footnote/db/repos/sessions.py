@@ -147,3 +147,13 @@ def key_id_for(conn: psycopg.Connection, sid: uuid.UUID) -> str | None:
     """The session's key id, None if missing or deleting."""
     r = conn.execute("SELECT key_id FROM sessions WHERE id = %s AND status <> 'deleting'", (sid,)).fetchone()
     return r[0] if r else None
+
+
+def document_count(conn: psycopg.Connection, sid: uuid.UUID) -> int:
+    """Attached library documents + the session's own uploads."""
+    r = conn.execute(
+        "SELECT (SELECT count(*) FROM session_documents WHERE session_id = %(s)s) "
+        "+ (SELECT count(*) FROM documents WHERE session_id = %(s)s)",
+        {"s": sid},
+    ).fetchone()
+    return int(r[0]) if r else 0
