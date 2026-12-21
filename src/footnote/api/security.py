@@ -2,6 +2,11 @@
 
 Order of checks: Host (DNS rebinding) -> Origin -> CSRF header on state-changing methods -> body size.
 Rejections are written here as the standard envelope, with the request id the rest of the app also uses.
+
+Body size: a declared Content-Length over the cap is refused before the app runs. A chunked body is counted while
+the app reads it; on overflow the guard sets `scope["state"][BODY_TOO_LARGE]` and raises. FastAPI turns an
+exception raised while it parses a JSON or form body into a 400, so once the flag is set the guard replaces
+whatever response the app starts with 413 `file_too_large`.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from footnote.settings import Settings, get_settings
 from footnote.types import ErrorCode
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+BODY_TOO_LARGE = "body_too_large"  # scope["state"] flag set when a streamed body passes api.max_upload_bytes
 
 
 def check_pdf_head(first_bytes: bytes, settings: Settings | None = None) -> None:
@@ -39,7 +45,8 @@ class LocalGuard:
 
         api = self.s.api
         request_id = uuid.uuid4().hex
-        scope.setdefault("state", {})["request_id"] = request_id
+        state = scope.setdefault("state", {})
+        state["request_id"] = request_id
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         path: str = scope.get("path", "")
         method: str = scope.get("method", "GET")
@@ -96,6 +103,7 @@ class LocalGuard:
             return
 
         seen = 0
+        replaced = False
 
         async def counting_receive() -> Message:
             nonlocal seen
@@ -103,11 +111,23 @@ class LocalGuard:
             if message["type"] == "http.request":
                 seen += len(message.get("body", b""))
                 if seen > limit:
+                    state[BODY_TOO_LARGE] = True
                     raise ApiError(ErrorCode.FILE_TOO_LARGE)
             return message
 
+        async def send_checked(message: Message) -> None:
+            # After an overflow the app's own answer (a 400 from body parsing, or anything else) is replaced.
+            nonlocal replaced
+            if replaced:
+                return
+            if message["type"] == "http.response.start" and state.get(BODY_TOO_LARGE):
+                replaced = True
+                await reject(413, ErrorCode.FILE_TOO_LARGE)
+                return
+            await send_wrapped(message)
+
         try:
-            await self.app(scope, counting_receive, send_wrapped)
+            await self.app(scope, counting_receive, send_checked)
         except ApiError:
             if started:
                 raise
