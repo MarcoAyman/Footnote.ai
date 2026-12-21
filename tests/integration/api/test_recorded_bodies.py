@@ -148,11 +148,19 @@ def test_record_bodies(client):
         )
         with connection() as conn:
             sessions.set_status(conn, sid, SessionStatus.ACTIVE)
+        # Public-text rule: the recorded ask may only show passages from redistributable library documents.
+        lib = client.get("/api/v1/library").json()
+        docs = lib.get("documents", lib) if isinstance(lib, dict) else lib
+        public = [d["id"] for d in docs if d.get("redistributable") == "yes" and d.get("searchable", True)]
+        assert public, "no redistributable library document to record /ask against"
         rec(
             "post_ask",
             "POST",
             "/api/v1/ask",
-            client.post("/api/v1/ask", json={"question": "Was sagt § 1 StGB?", "provider": "ollama"}),
+            client.post(
+                "/api/v1/ask",
+                json={"question": "Was sagt § 1 StGB?", "provider": "ollama", "document_ids": public},
+            ),
         )
     finally:
         rec(

@@ -19,6 +19,24 @@ FILE_KEYS = ("file", "doc", "doc_file")
 LEASE = "Mietvertrag_Mueller.pdf"
 OK = {"yes", "open-licence"}
 EXCERPT_MAX = 200
+LEASE_PDF = ROOT / "data" / "samples" / LEASE
+_lease_text: str | None = None
+
+
+def _norm(t: str) -> str:
+    return " ".join(t.replace("\u00ad", "").split())
+
+
+def from_lease(val: str) -> bool:
+    """A text field with no file key is fine when it is verbatim text of the synthetic lease (API chunk bodies)."""
+    global _lease_text
+    if _lease_text is None:
+        out = subprocess.run(
+            ["pdftotext", "-q", str(LEASE_PDF), "-"], capture_output=True, text=True, check=False
+        )
+        _lease_text = _norm(out.stdout) if out.returncode == 0 else ""
+    v = _norm(val)
+    return bool(v) and bool(_lease_text) and v in _lease_text
 
 
 def load_redistributable() -> set[str]:
@@ -34,6 +52,8 @@ def walk(node, ok_files, report, line, inherited=None):
         own = next((node[k] for k in FILE_KEYS if isinstance(node.get(k), str)), inherited)
         for key, val in node.items():
             if key in TEXT_FIELDS and isinstance(val, str):
+                if own is None and from_lease(val):
+                    continue
                 if own is None or (own != LEASE and own not in ok_files):
                     report(line, key, "source file not redistributable or missing")
             elif key == "excerpt" and isinstance(val, str):
