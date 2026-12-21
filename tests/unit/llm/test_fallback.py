@@ -1,5 +1,7 @@
 """Fallback (product) and pins (eval)."""
 
+import json
+
 import httpx
 import pytest
 import respx
@@ -65,20 +67,66 @@ def test_local_failure_raises_never_goes_to_cloud(s):
     assert cloud.call_count == 0
 
 
+def _model_router(codes: dict[str, int]):
+    """respx side effect: the status per requested model (200 when not listed)."""
+
+    def route(request: httpx.Request) -> httpx.Response:
+        code = codes.get(json.loads(request.content)["model"], 200)
+        return httpx.Response(code, json=OK) if code == 200 else httpx.Response(code)
+
+    return route
+
+
+def _called(route) -> list[tuple[str, int]]:
+    return [
+        (json.loads(c.request.content)["model"], json.loads(c.request.content)["max_tokens"])
+        for c in route.calls
+    ]
+
+
 @respx.mock
 def test_eval_pins_cloud_answerer_no_walk(s):
     respx.get(f"{OL}/api/tags").respond(
         200, json={"models": [{"name": "gemma4:12b-it-qat-32k", "digest": "x"}]}
     )
     respx.post(f"{OL}/api/show").respond(200, json={})
-    route = respx.post(NV).respond(200, json=OK)
+    route = respx.post(NV).mock(side_effect=_model_router({}))
     pins = fallback.resolve_eval_pins(Provider.NVIDIA, None, s)
     assert pins.model == s.eval.cloud_answerer and pins.drafter_model == "gemma4:12b-it-qat-32k"
     assert pins.judge_model == "qwen/qwen4-35b-a3b"
-    assert {
-        c.request.content for c in route.calls
-    }  # answerer + probe calls only; no per-model walk in the pin
-    assert sum(1 for c in route.calls if s.eval.cloud_answerer.encode() in c.request.content) >= 1
+    # Exactly one one-token call each for the pinned answerer and the judge it picks: no model walk.
+    one = s.probe.full_probe_max_tokens
+    assert _called(route) == [(s.eval.cloud_answerer, one), ("qwen/qwen4-35b-a3b", one)]
+
+
+@respx.mock
+def test_eval_judge_candidate_that_does_not_answer_is_not_pinned(s):
+    respx.get(f"{OL}/api/tags").respond(
+        200, json={"models": [{"name": "gemma4:12b-it-qat-32k", "digest": "x"}]}
+    )
+    route = respx.post(NV).mock(side_effect=_model_router({"qwen/qwen4-35b-a3b": 410}))
+    pins = fallback.resolve_eval_pins(Provider.NVIDIA, None, s)
+    assert pins.model == s.eval.cloud_answerer
+    assert pins.judge_model is None  # qwen4 is gone; gemma shares the drafter's family
+    assert [m for m, _ in _called(route)] == [s.eval.cloud_answerer, "qwen/qwen4-35b-a3b"]
+
+
+@respx.mock
+def test_eval_local_answerer_verifies_its_cloud_judge(s):
+    respx.get(f"{OL}/api/tags").respond(200, json={"models": []})
+    route = respx.post(NV).mock(side_effect=_model_router({}))
+    pins = fallback.resolve_eval_pins(Provider.OLLAMA, None, s)
+    assert pins.model == "qwen3.5:9b-16k" and pins.judge_model == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert _called(route) == [("nvidia/nemotron-3.5-super-vl-120b-a12b", s.probe.full_probe_max_tokens)]
+
+
+def test_eval_cloud_judge_without_key_makes_no_call(make_settings):
+    s = make_settings(env={})
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{OL}/api/tags").respond(200, json={"models": []})
+        route = mock.post(NV).respond(200, json=OK)
+        pins = fallback.resolve_eval_pins(Provider.OLLAMA, None, s)
+    assert pins.judge_model is None and route.call_count == 0
 
 
 @respx.mock

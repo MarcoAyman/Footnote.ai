@@ -83,16 +83,35 @@ class EvalPins(BaseModel):
     drafter_model: str | None
 
 
-def _available(s: Settings) -> Callable[[str], bool]:
-    """Availability for judge candidates: local tags for local models, the cached cloud probe for cloud ones."""
-    nv = probe_light(s)[Provider.NVIDIA]
+def _cloud_model(s: Settings, model: str) -> bool:
+    return model in s.providers.nvidia.chat_models or model == s.eval.cloud_answerer
+
+
+def _answers(s: Settings, model: str) -> bool:
+    """One one-token call to an NVIDIA model, no retries and no walk. No key: False without a call."""
+    try:
+        LLMClient(get_profile(Provider.NVIDIA, s), settings=s, max_attempts=1).chat(
+            [{"role": "user", "content": "ok"}], model=model, max_tokens=s.probe.full_probe_max_tokens
+        )
+    except ProviderError:
+        return False
+    return True
+
+
+def _available(s: Settings, verified: set[str] | None = None) -> Callable[[str], bool]:
+    """Availability for judge candidates: local tags for local models; an NVIDIA model must answer a one-token
+    call itself before it can be pinned (the probe only shows that the first model of the walk answers).
+    `verified` holds models that already answered (the pinned answerer). Results are memoised per resolve."""
     with httpx.Client() as http:
         tags = _ollama_tags(s, http) or {}
+    seen: dict[str, bool] = dict.fromkeys(verified or (), True)
 
     def ok(model: str) -> bool:
-        if model in s.providers.nvidia.chat_models:
-            return nv.available and model not in nv.retired
-        return model in tags
+        if not _cloud_model(s, model):
+            return model in tags
+        if model not in seen:
+            seen[model] = _answers(s, model)
+        return seen[model]
 
     return ok
 
@@ -103,6 +122,7 @@ def resolve_eval_pins(
     """Fallback off, model walk off. Cloud: `eval.cloud_answerer` must answer, else ProviderError naming it."""
     s = settings or get_settings()
     provider = Provider(provider)
+    verified: set[str] = set()
     if provider is Provider.NVIDIA:
         model = s.eval.cloud_answerer
         try:
@@ -111,10 +131,11 @@ def resolve_eval_pins(
             )
         except ProviderError as exc:
             raise ProviderError(exc.reason, f"pinned cloud answerer {model}", status=exc.status) from exc
+        verified.add(model)
     else:
         model = s.providers.ollama.chat_model
     drafter = drafter_model or s.eval.drafter_fallback
-    judge = pick_judge(model, drafter, _available(s), s)
+    judge = pick_judge(model, drafter, _available(s, verified), s)
     return EvalPins(provider=provider, model=model, judge_model=judge, drafter_model=drafter)
 
 
