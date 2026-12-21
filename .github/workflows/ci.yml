@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# The `integration` job (P1) and the `web` job (P5) are added when those phases land.
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install Python and dependencies (core + dev, no torch)
+        run: |
+          uv python install 3.12
+          uv sync --frozen --group dev
+      - name: Install poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: make lint
+      - run: make test
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Forbidden strings
+        env:
+          FORBIDDEN_PATTERNS: ${{ secrets.FORBIDDEN_PATTERNS }}
+          # Forks have no access to the secret: visible skip. The main repo fails closed when it is empty.
+          FORBIDDEN_SKIP_REASON: ${{ github.event.pull_request.head.repo.fork == true && 'fork PR without secret access' || '' }}
+        run: bash scripts/forbidden_strings.sh
+      - name: Public text
+        run: python3 scripts/public_text.py
+      - name: Honesty
+        run: bash scripts/honesty.sh

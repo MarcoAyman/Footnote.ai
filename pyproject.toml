@@ -1,0 +1,47 @@
+[project]
+name = "footnote"
+version = "0.1.0"
+description = "Local-first German legal RAG assistant"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic>=2",
+    "pyyaml",
+    "psycopg[binary,pool]",
+    "pgvector",
+    "httpx",
+    "cryptography",
+    "numpy",
+]
+
+[project.optional-dependencies]
+ingest = ["docling", "pypdfium2", "umap-learn", "torch"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "respx", "pynacl"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/footnote"]
+
+# Torch comes from the CPU index only (no CUDA wheels, deterministic).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
