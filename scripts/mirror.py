@@ -10,6 +10,7 @@ under its manifest path, plus NOTICE.md at the archive root. Entries are sorted,
 mtime 0, uid/gid 0, owner names empty, so the same inputs give the same bytes.
 Needs the `zstd` CLI. Writes data/manifest/mirror.json.
 """
+
 from __future__ import annotations
 
 import csv
@@ -63,8 +64,12 @@ class Mirror:
                     tar.addfile(self._info(r["path"], p.stat().st_size), fh)
         OUT.parent.mkdir(parents=True, exist_ok=True)
         # fixed zstd settings, single thread, no checksum-free variance
-        res = subprocess.run(["zstd", "-q", "-19", "--no-progress", "-T1", "-c"],
-                             input=raw.getvalue(), capture_output=True, check=True)
+        res = subprocess.run(
+            ["zstd", "-q", "-19", "--no-progress", "-T1", "-c"],
+            input=raw.getvalue(),
+            capture_output=True,
+            check=True,
+        )
         OUT.write_bytes(res.stdout)
         info = {
             "name": NAME,

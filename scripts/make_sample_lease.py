@@ -13,7 +13,8 @@ six months, which conflicts with the statutory rule in section 573c Abs. 4 BGB,
 so the demo can show a conflict. Output bytes are deterministic: fixed creation
 date, core fonts, Latin-1 text only, no random values.
 """
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fpdf import FPDF
@@ -24,67 +25,116 @@ LABEL = "SYNTHETISCHES BEISPIEL - keine echten Personen"
 # Each inner list is one PDF page: (heading, [paragraph, ...]).
 PAGES = [
     [
-        ("WOHNRAUMMIETVERTRAG", [
-            "zwischen Erika Musterfrau, Beispielweg 1, 00000 Musterstadt (Vermieterin)",
-            "und Max Mueller, Beispielweg 2, 00000 Musterstadt (Mieter).",
-        ]),
-        ("§ 1 Mietsache", [
-            "(1) Vermietet wird die Wohnung im 2. Obergeschoss links, bestehend aus drei Zimmern, "
-            "Küche, Bad und Flur, mit einer Wohnfläche von 68 qm. Ein Kellerraum gehört zur Mietsache.",
-            "(2) Die Wohnung wird zu Wohnzwecken vermietet. Eine gewerbliche Nutzung bedarf der "
-            "schriftlichen Zustimmung der Vermieterin.",
-        ]),
-        ("§ 2 Mietzeit", [
-            "(1) Das Mietverhältnis beginnt am 01.01.2027 und läuft auf unbestimmte Zeit.",
-            "(2) Die Übergabe der Wohnung erfolgt am 01.01.2027 mit einem Übergabeprotokoll.",
-        ]),
-        ("§ 3 Miete und Nebenkosten", [
-            "(1) Die monatliche Grundmiete beträgt 820,00 EUR.",
-            "(2) Auf die Betriebskosten wird eine monatliche Vorauszahlung von 180,00 EUR geleistet. "
-            "Über die Vorauszahlung wird jährlich nach § 556 BGB abgerechnet.",
-        ]),
+        (
+            "WOHNRAUMMIETVERTRAG",
+            [
+                "zwischen Erika Musterfrau, Beispielweg 1, 00000 Musterstadt (Vermieterin)",
+                "und Max Mueller, Beispielweg 2, 00000 Musterstadt (Mieter).",
+            ],
+        ),
+        (
+            "§ 1 Mietsache",
+            [
+                (
+                    "(1) Vermietet wird die Wohnung im 2. Obergeschoss links, bestehend aus drei Zimmern, "
+                    "Küche, Bad und Flur, mit einer Wohnfläche von 68 qm. Ein Kellerraum gehört zur Mietsache."
+                ),
+                (
+                    "(2) Die Wohnung wird zu Wohnzwecken vermietet. Eine gewerbliche Nutzung bedarf der "
+                    "schriftlichen Zustimmung der Vermieterin."
+                ),
+            ],
+        ),
+        (
+            "§ 2 Mietzeit",
+            [
+                "(1) Das Mietverhältnis beginnt am 01.01.2027 und läuft auf unbestimmte Zeit.",
+                "(2) Die Übergabe der Wohnung erfolgt am 01.01.2027 mit einem Übergabeprotokoll.",
+            ],
+        ),
+        (
+            "§ 3 Miete und Nebenkosten",
+            [
+                "(1) Die monatliche Grundmiete beträgt 820,00 EUR.",
+                (
+                    "(2) Auf die Betriebskosten wird eine monatliche Vorauszahlung von 180,00 EUR geleistet. "
+                    "Über die Vorauszahlung wird jährlich nach § 556 BGB abgerechnet."
+                ),
+            ],
+        ),
     ],
     [
-        ("§ 4 Kündigung", [
-            "§ 4 Abs. 1: Der Mieter kann das Mietverhältnis nur mit einer Kündigungsfrist von "
-            "sechs Monaten zum Ende eines Kalendermonats kündigen (Kündigungsfrist des Mieters: "
-            "sechs Monate).",
-            "§ 4 Abs. 2: Für die Kündigung durch die Vermieterin gelten die gesetzlichen Fristen.",
-            "§ 4 Abs. 3: Jede Kündigung bedarf der Schriftform.",
-        ]),
-        ("§ 5 Kaution", [
-            "§ 5 Abs. 1: Der Mieter leistet eine Kaution von drei Monatsmieten (Grundmiete), das sind "
-            "2.460,00 EUR. Die Kaution kann in drei gleichen Monatsraten gezahlt werden.",
-            "§ 5 Abs. 2: Die Vermieterin legt die Kaution getrennt von ihrem Vermögen verzinslich an.",
-        ]),
-        ("§ 6 Schönheitsreparaturen", [
-            "§ 6 Abs. 1: Die Vermieterin übernimmt die Schönheitsreparaturen. Der Mieter haftet nur "
-            "für Schäden, die er zu vertreten hat.",
-        ]),
+        (
+            "§ 4 Kündigung",
+            [
+                (
+                    "§ 4 Abs. 1: Der Mieter kann das Mietverhältnis nur mit einer Kündigungsfrist von "
+                    "sechs Monaten zum Ende eines Kalendermonats kündigen (Kündigungsfrist des Mieters: "
+                    "sechs Monate)."
+                ),
+                "§ 4 Abs. 2: Für die Kündigung durch die Vermieterin gelten die gesetzlichen Fristen.",
+                "§ 4 Abs. 3: Jede Kündigung bedarf der Schriftform.",
+            ],
+        ),
+        (
+            "§ 5 Kaution",
+            [
+                (
+                    "§ 5 Abs. 1: Der Mieter leistet eine Kaution von drei Monatsmieten (Grundmiete), das sind "
+                    "2.460,00 EUR. Die Kaution kann in drei gleichen Monatsraten gezahlt werden."
+                ),
+                "§ 5 Abs. 2: Die Vermieterin legt die Kaution getrennt von ihrem Vermögen verzinslich an.",
+            ],
+        ),
+        (
+            "§ 6 Schönheitsreparaturen",
+            [
+                (
+                    "§ 6 Abs. 1: Die Vermieterin übernimmt die Schönheitsreparaturen. Der Mieter haftet nur "
+                    "für Schäden, die er zu vertreten hat."
+                ),
+            ],
+        ),
     ],
     [
-        ("§ 7 Nutzung und Untervermietung", [
-            "§ 7 Abs. 1: Haustiere außer Kleintieren bedürfen der Zustimmung der Vermieterin.",
-            "§ 7 Abs. 2: Eine Untervermietung ganz oder teilweise ist nur mit vorheriger Erlaubnis der "
-            "Vermieterin zulässig.",
-        ]),
-        ("§ 8 Instandhaltung", [
-            "§ 8 Abs. 1: Der Mieter zeigt Mängel der Mietsache unverzüglich an.",
-            "§ 8 Abs. 2: Kleinreparaturen bis 100,00 EUR im Einzelfall und bis 8 % der Jahresgrundmiete "
-            "im Jahr trägt der Mieter.",
-        ]),
-        ("§ 9 Schlussbestimmungen", [
-            "§ 9 Abs. 1: Änderungen und Ergänzungen dieses Vertrags bedürfen der Schriftform.",
-            "§ 9 Abs. 2: Sollte eine Bestimmung unwirksam sein, bleibt der Vertrag im Übrigen wirksam.",
-        ]),
+        (
+            "§ 7 Nutzung und Untervermietung",
+            [
+                "§ 7 Abs. 1: Haustiere außer Kleintieren bedürfen der Zustimmung der Vermieterin.",
+                (
+                    "§ 7 Abs. 2: Eine Untervermietung ganz oder teilweise ist nur mit vorheriger Erlaubnis der "
+                    "Vermieterin zulässig."
+                ),
+            ],
+        ),
+        (
+            "§ 8 Instandhaltung",
+            [
+                "§ 8 Abs. 1: Der Mieter zeigt Mängel der Mietsache unverzüglich an.",
+                (
+                    "§ 8 Abs. 2: Kleinreparaturen bis 100,00 EUR im Einzelfall und bis 8 % der Jahresgrundmiete "
+                    "im Jahr trägt der Mieter."
+                ),
+            ],
+        ),
+        (
+            "§ 9 Schlussbestimmungen",
+            [
+                "§ 9 Abs. 1: Änderungen und Ergänzungen dieses Vertrags bedürfen der Schriftform.",
+                "§ 9 Abs. 2: Sollte eine Bestimmung unwirksam sein, bleibt der Vertrag im Übrigen wirksam.",
+            ],
+        ),
     ],
     [
-        ("Unterschriften", [
-            "Musterstadt, den 15.12.2026",
-            "______________________________          ______________________________",
-            "Erika Musterfrau (Vermieterin)               Max Mueller (Mieter)",
-            "Alle Namen, Adressen und Beträge in diesem Dokument sind frei erfunden.",
-        ]),
+        (
+            "Unterschriften",
+            [
+                "Musterstadt, den 15.12.2026",
+                "______________________________          ______________________________",
+                "Erika Musterfrau (Vermieterin)               Max Mueller (Mieter)",
+                "Alle Namen, Adressen und Beträge in diesem Dokument sind frei erfunden.",
+            ],
+        ),
     ],
 ]
 
@@ -110,7 +160,7 @@ class LeaseBuilder:
 
     def build(self) -> None:
         pdf = Lease(format="A4")
-        pdf.set_creation_date(datetime(2026, 12, 15, 12, 0, 0, tzinfo=timezone.utc))
+        pdf.set_creation_date(datetime(2026, 12, 15, 12, 0, 0, tzinfo=UTC))
         pdf.set_title("Wohnraummietvertrag (synthetisches Beispiel)")
         pdf.set_author("Footnote.ai")
         pdf.set_auto_page_break(False)

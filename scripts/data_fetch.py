@@ -13,6 +13,7 @@ DIR is a dataset root that contains DE/... . Files land in data/corpus/<path>.
 and records the result in data/manifest/remote_check.json.
 Exit code is 1 unless every file is ok.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -111,9 +112,20 @@ class Corpus:
             files[row["doc_id"]] = st
             counts[st] += 1
             time.sleep(DELAY)
-        REMOTE_JSON.write_text(json.dumps(
-            {"date": dt.date.today().isoformat(), "checked": len(files), "counts": counts, "files": files},
-            indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        REMOTE_JSON.write_text(
+            json.dumps(
+                {
+                    "date": dt.date.today().isoformat(),
+                    "checked": len(files),
+                    "counts": counts,
+                    "files": files,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
         print(f"remote: {counts} of {len(files)} downloadable")
 
 
