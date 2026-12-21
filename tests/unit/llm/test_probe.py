@@ -27,7 +27,10 @@ def clean_cache():
 
 @pytest.fixture
 def s(make_settings):
-    return make_settings(env={"NVIDIA_API_KEY": KEY})
+    # Unit tests must not depend on the digest pinned in config/settings.yaml.
+    return make_settings(
+        env={"NVIDIA_API_KEY": KEY}, overrides={"providers": {"ollama": {"chat_model_digest": None}}}
+    )
 
 
 def tags(digest="d1", name="qwen3.5:9b-16k"):
