@@ -34,7 +34,7 @@ from footnote.ingest.triage import open_pdf
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 6  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 7  # bump when the output for the same input changes (resume fingerprint)
 DEADLINE_EVERY = 25  # text-lane pages between deadline checks
 _SURROGATE = re.compile("[\ud800-\udfff]")  # pdfium hands out UTF-16 halves of astral glyphs one by one
 DOCLING_RANGE_MAX = 16  # pages per Docling call: bounds memory and the time between deadline checks
@@ -171,6 +171,8 @@ def convert(ctx: DocContext, rec: StageTimer, triage: TriageResult) -> ConvertRe
             st.seconds["ocr"] = time.perf_counter() - t0
     finally:
         pdf.close()
+        if dl is not None and hasattr(dl, "close"):
+            dl.close()  # a fresh Docling process per document (determinism, see docling_lane.convert_range)
 
     geoms: list[PageGeom] = []
     elements: list[Element] = []

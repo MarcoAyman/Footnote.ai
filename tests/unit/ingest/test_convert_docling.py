@@ -117,7 +117,7 @@ def test_unloadable_runtime_counts_as_unavailable(tmp_path, monkeypatch):
     assert not dl.available(_fake_settings(tmp_path))
 
 
-def test_convert_range_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
+def test_convert_local_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
     pytest.importorskip("docling")
     from docling.datamodel.base_models import ConversionStatus
 
@@ -133,10 +133,10 @@ def test_convert_range_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
     work = tmp_path / "work"
     work.mkdir()
     monkeypatch.setenv("TMPDIR", str(tmp_path / "outside"))
-    monkeypatch.setattr(dl, "_converter", lambda settings, *, ocr: _Conv())
+    monkeypatch.setattr(dl, "_converter", lambda cfg, *, ocr: _Conv())
     monkeypatch.setattr(dl, "elements_from_result", lambda res, s, e, lane: {s: []})
-    ctx = _ctx(_fake_settings(tmp_path), b"%PDF-1.7", work)
-    assert dl.convert_range(ctx, 2, 3, ocr=True) == {2: []}
+    cfg = dl._cfg(_fake_settings(tmp_path))
+    assert dl.convert_local(b"%PDF-1.7", 2, 3, ocr=True, cfg=cfg, workdir=str(work)) == {2: []}
     assert seen["tmp"].parent == work and seen["env"] == str(work) and seen["range"] == (2, 3)
     assert os.environ["TMPDIR"] == str(tmp_path / "outside")  # restored
 

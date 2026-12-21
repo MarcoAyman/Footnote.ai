@@ -24,7 +24,10 @@ import hashlib
 import importlib.util
 import itertools
 import json
+import multiprocessing
 import re
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -35,7 +38,8 @@ from footnote.ingest.tmp import tmpdir_env
 MANIFEST = "models.json"
 NUM_THREADS = 4  # fixed CPU thread count: same floats run to run (P4 determinism)
 _WS = re.compile(r"\S+")
-_CONVERTERS: dict[tuple[str, bool, str], Any] = {}
+_CONVERTERS: dict[tuple[str, bool, str], Any] = {}  # in the child process
+_POOL: ProcessPoolExecutor | None = None  # one Docling child per document (see convert_range)
 
 _KIND = {
     "section_header": ElementKind.HEADING,
@@ -110,10 +114,19 @@ def _install_verbatim_text() -> None:
     )
 
 
-def _converter(settings, *, ocr: bool):
+def _cfg(settings) -> dict[str, str]:
+    """What the child process needs to build a converter (plain values: they cross the process boundary)."""
+    return {
+        "art": str(_artifacts(settings)),
+        "lang": _ocr_lang(settings),
+        "device": str(settings.ingest.docling_device),
+    }
+
+
+def _converter(cfg: dict[str, str], *, ocr: bool):
     """One cached DocumentConverter per (models dir, lane, OCR language): model loading costs seconds."""
-    art = _artifacts(settings)
-    key = (str(art), ocr, _ocr_lang(settings))
+    art = Path(cfg["art"])
+    key = (str(art), ocr, cfg["lang"])
     if key in _CONVERTERS:
         return _CONVERTERS[key]
     from docling.backend.pypdfium2_backend import PyPdfiumDocumentBackend
@@ -128,9 +141,7 @@ def _converter(settings, *, ocr: bool):
         do_ocr=ocr,
         do_table_structure=False,  # table rows come from the page cells (`_table_rows`): fast, nothing dropped
         generate_parsed_pages=True,  # keep page cells: word boxes
-        accelerator_options=AcceleratorOptions(
-            device=settings.ingest.docling_device, num_threads=NUM_THREADS
-        ),
+        accelerator_options=AcceleratorOptions(device=cfg["device"], num_threads=NUM_THREADS),
     )
     if ocr:
         opts.ocr_options = RapidOcrOptions(lang=[key[2]], backend="onnxruntime", force_full_page_ocr=True)
@@ -350,18 +361,50 @@ def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, lis
     return out
 
 
-def convert_range(ctx: DocContext, start: int, end: int, *, ocr: bool) -> dict[int, list[Element]]:
-    """Convert PDF pages start..end (1-based, inclusive) with Docling; raises on a failed conversion (the caller
-    falls back to the next lane and never records the message)."""
+def convert_local(pdf: bytes, start: int, end: int, *, ocr: bool, cfg: dict[str, str], workdir: str):
+    """Run Docling on pages start..end in this process (the child); elements as JSON dicts per page."""
     from docling.datamodel.base_models import ConversionStatus, DocumentStream
 
-    conv = _converter(ctx.settings, ocr=ocr)
-    with tmpdir_env(ctx.workdir):
+    conv = _converter(cfg, ocr=ocr)
+    with tmpdir_env(Path(workdir)):
         res = conv.convert(
-            DocumentStream(name="doc.pdf", stream=BytesIO(ctx.pdf)),
+            DocumentStream(name="doc.pdf", stream=BytesIO(pdf)),
             page_range=(start, end),
             raises_on_error=True,
         )
         if res.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
             raise RuntimeError("docling_conversion_failed")
-        return elements_from_result(res, start, end, Lane.OCR if ocr else Lane.LAYOUT)
+        out = elements_from_result(res, start, end, Lane.OCR if ocr else Lane.LAYOUT)
+    return {p: [e.model_dump(mode="json") for e in els] for p, els in out.items()}
+
+
+def convert_range(ctx: DocContext, start: int, end: int, *, ocr: bool) -> dict[int, list[Element]]:
+    """Convert PDF pages start..end (1-based, inclusive) with Docling; raises on a failed conversion (the caller
+    falls back to the next lane and never records the message).
+
+    Docling runs in a spawned child process that lives for one document (`close()` ends it). Rendering pages with
+    pdfium changes pdfium's process-wide font cache, and with it the glyph boxes of non-embedded fonts the text lane
+    reads later: in-process, a document's text-lane artefact would depend on which documents ran before it (P4).
+    The child is spawned inside the document's TMPDIR switch, so its start-up files land in ctx.workdir too.
+    """
+    global _POOL
+    with tmpdir_env(ctx.workdir):
+        if _POOL is None:
+            _POOL = ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"))
+        fut = _POOL.submit(
+            convert_local, ctx.pdf, start, end, ocr=ocr, cfg=_cfg(ctx.settings), workdir=str(ctx.workdir)
+        )
+    try:
+        raw = fut.result()
+    except BrokenProcessPool:
+        close()
+        raise RuntimeError("docling_worker_died") from None
+    return {int(p): [Element.model_validate(d) for d in els] for p, els in raw.items()}
+
+
+def close() -> None:
+    """End the document's Docling child (convert calls this once per document)."""
+    global _POOL
+    if _POOL is not None:
+        pool, _POOL = _POOL, None
+        pool.shutdown(wait=True, cancel_futures=True)
