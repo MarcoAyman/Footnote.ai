@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chip, ErrorState, Skeleton } from '../../design/primitives';
 import { atlas as atlasCopy, atlasText, columns, corpusHead, empty, filters as fcopy, licenceText, type ColumnKey } from '../../content/corpus';
 import type { AtlasQueries, LibraryDocument } from '../../api/schemas';
+import type { Source } from '../../api/source';
 import { useResource } from '../../api/useResource';
 import { useSource } from '../../app/source-context';
 import { useTheme } from '../../app/theme';
 import { useTitle } from '../../app/useTitle';
 import { AtlasCanvas } from './AtlasCanvas';
-import { AtlasFormatError, decodeAtlas, parseAtlasMeta, type AtlasFamily, type AtlasMeta, type DecodedAtlas } from './atlas-decode';
+import { AtlasFormatError, decodeAtlas, type AtlasFamily, type AtlasMeta, type DecodedAtlas } from '../../api/atlas-decode';
 import { filterDocs, isRedistributable, noFilters, sortDocs, type TableFilters } from './library-table';
 import { familyColour, familyShape, type Shape } from './palette';
 import './corpus.css';
@@ -42,12 +43,10 @@ function Swatch({ shape, colour }: { shape: Shape; colour: string }) {
   );
 }
 
-/** Loads the sidecar atlas.json; null when absent or malformed (family names fall back to "Family N"). */
-async function loadMeta(signal: AbortSignal): Promise<AtlasMeta | null> {
+/** The sidecar atlas.json through the source; null when absent or malformed (family names fall back to "Family N"). */
+async function loadMeta(source: Source, signal: AbortSignal): Promise<AtlasMeta | null> {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/atlas.json`, { signal });
-    if (!res.ok || (res.headers.get('Content-Type') ?? '').includes('text/html')) return null;
-    return parseAtlasMeta(await res.json());
+    return await source.atlasMeta(signal);
   } catch {
     return null;
   }
@@ -68,7 +67,7 @@ export default function CorpusView() {
       throw e;
     }
   });
-  const side = useResource('atlas-meta', loadMeta);
+  const side = useResource('atlas-meta', (s) => loadMeta(source, s));
   const qres = useResource('atlas-queries', (s) => source.atlasQueries(s));
 
   const decoded: DecodedAtlas | null = useMemo(() => (fixture ? decodeAtlas(fixture.buffer) : bin.status === 'ready' ? bin.data : null), [fixture, bin]);
@@ -279,7 +278,9 @@ export default function CorpusView() {
                       <td>{d.licence}</td>
                       <td>
                         {isRedistributable(d) ? (
-                          <Chip tone="verified">{licenceText.yes}</Chip>
+                          <Chip tone="verified">{d.redistributable === 'open-licence' ? licenceText.open : licenceText.yes}</Chip>
+                        ) : d.redistributable == null ? (
+                          <span className="lib__mono">{licenceText.unknown}</span>
                         ) : (
                           <>
                             <Chip tone="warn">{licenceText.no}</Chip>

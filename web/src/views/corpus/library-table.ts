@@ -1,8 +1,10 @@
 import type { LibraryDocument } from '../../api/schemas';
 import type { ColumnKey } from '../../content/corpus';
 
-/** The manifest's `redistributable` flag, as far as the library body carries it: fetch-only means not redistributable. */
-export const isRedistributable = (d: LibraryDocument) => !d.fetch_only;
+/** The manifest's `redistributable` flag: `yes` and `open-licence` may be mirrored, `no` is fetch-only. */
+export const isRedistributable = (d: LibraryDocument) => d.redistributable === 'yes' || d.redistributable === 'open-licence';
+/** Fetch-only: the manifest says `no`. Unknown (null: the API body does not carry the flag) is neither slice. */
+export const isFetchOnly = (d: LibraryDocument) => d.redistributable === 'no';
 
 export interface TableFilters {
   query: string;
@@ -20,7 +22,7 @@ export function filterDocs(docs: LibraryDocument[], f: TableFilters): LibraryDoc
     if (f.family && d.family !== f.family) return false;
     if (f.licence && d.licence !== f.licence) return false;
     if (f.slice === 'redistributable' && !isRedistributable(d)) return false;
-    if (f.slice === 'fetch-only' && isRedistributable(d)) return false;
+    if (f.slice === 'fetch-only' && !isFetchOnly(d)) return false;
     if (!q) return true;
     return [d.title, d.file, d.family, d.licence].some((s) => s.toLowerCase().includes(q));
   });

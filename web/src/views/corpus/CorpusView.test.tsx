@@ -5,13 +5,13 @@ import { ThemeProvider } from '../../app/theme';
 import type { Source } from '../../api/source';
 import type { LibraryDocument } from '../../api/schemas';
 import { axeViolations } from '../../test/axe';
-import { encodeAtlas } from './atlas-decode';
+import { encodeAtlas } from '../../api/atlas-decode';
 import CorpusView from './CorpusView';
 
 /** SYNTHETIC documents for rendering tests only. */
 const doc = (o: Partial<LibraryDocument>) =>
-  ({ id: 'x', file: 'a.pdf', title: 'A', family: 'F1', language: 'de', licence: 'L1', fetch_only: false, source_url: null, pages: 1, lanes: {}, drift: null, searchable: true, ...o }) as LibraryDocument;
-const docs = [doc({ id: '1', title: 'Alpha', pages: 10 }), doc({ id: '2', title: 'Beta', fetch_only: true, source_url: 'https://example.org/b', pages: 99 })];
+  ({ id: 'x', name: 'a.pdf', file: 'a.pdf', title: 'A', family: 'F1', language: 'de', licence: 'L1', redistributable: 'yes', source_url: null, pages: 1, lanes: {}, drift: null, searchable: true, ...o }) as LibraryDocument;
+const docs = [doc({ id: '1', title: 'Alpha', pages: 10 }), doc({ id: '2', title: 'Beta', redistributable: 'no', source_url: 'https://example.org/b', pages: 99 })];
 
 function mount(atlas: ArrayBuffer, library = docs) {
   const source = {

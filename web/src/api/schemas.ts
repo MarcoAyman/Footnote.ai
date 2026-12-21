@@ -128,8 +128,8 @@ export const ProviderStatus = z.object({
   full: def(z.boolean(), false),
 });
 
-/** GET /providers, POST /providers/probe (P4). */
-export const ProvidersResponse = z.object({ providers: z.array(ProviderStatus) });
+/** GET /providers, POST /providers/probe (P4, recorded): keyed by provider. */
+export const ProvidersResponse = z.object({ providers: z.record(z.string(), ProviderStatus) });
 export const ProbeRequest = z.object({ full: opt(z.boolean()) });
 
 // ---------- health (FIXED, api/schemas.py HealthResponse) ----------
@@ -146,23 +146,37 @@ export const Health = z.object({
 
 // ---------- library (P4) ----------
 
-export const LibraryDocument = z.object({
+/** The manifest's redistribution flag: `open-licence` texts may be mirrored with their licence, `no` is fetch-only. */
+export const Redistributable = z.enum(['yes', 'no', 'open-licence']);
+
+/** One library document as `GET /library` serves it (the API's DocumentOut) plus the manifest fields a snapshot adds. */
+const LibraryDocumentBody = z.object({
   id: Uuid,
-  file: z.string(),
-  title: z.string(),
-  family: z.string(),
-  language: z.enum(['de', 'en']),
-  licence: z.string(),
-  /** Fetch-only files: text never shipped in public artefacts, only the source link. */
-  fetch_only: z.boolean(),
+  /** File name (the API calls it `name`). */
+  name: z.string(),
+  title: nullish(z.string()),
+  family: nullish(z.string()),
+  language: z.string(),
+  law_abbr: nullish(z.string()),
+  stand: nullish(z.string()),
+  pages: nullish(intMin(0)),
+  status: opt(DocumentStatus),
+  searchable: def(z.boolean(), true),
+  /** Manifest fields: not in the API body yet (null there), written by `make export` into library.json. */
+  licence: nullish(z.string()),
+  redistributable: nullish(Redistributable),
   source_url: nullish(z.string()),
-  pages: intMin(0),
   /** Pages per triage lane (text, ocr, ...). */
   lanes: def(z.record(z.string(), intMin(0)), {}),
   /** Extraction drift against the reference, 0..1; null when not measured. */
   drift: nullish(z.number().check(z.gte(0), z.lte(1))),
-  searchable: z.boolean(),
 });
+
+/** Views read `file`, a non-null `title`, `family` and `licence` ('' when unknown) and a page count. */
+export const LibraryDocument = z.pipe(
+  LibraryDocumentBody,
+  z.transform((d) => ({ ...d, file: d.name, title: d.title ?? d.name, family: d.family ?? '', licence: d.licence ?? '', pages: d.pages ?? 0 })),
+);
 
 export const Library = z.object({ documents: z.array(LibraryDocument) });
 
@@ -192,17 +206,24 @@ export const SessionPatch = SessionCreate;
 
 export const Document = z.object({
   id: Uuid,
-  session_id: nullable(Uuid),
   scope: DocumentScope,
-  file: z.string(),
+  /** File name as uploaded or as in the library. */
+  name: z.string(),
   title: nullable(z.string()),
+  language: nullish(z.string()),
+  family: nullish(z.string()),
+  doc_kind: nullish(z.string()),
+  law_abbr: nullish(z.string()),
+  stand: nullish(z.string()),
   pages: nullable(intMin(0)),
   status: DocumentStatus,
   /** Current ingest stage name while processing. */
   stage: nullish(z.string()),
-  progress: nullish(Score),
-  error: nullish(z.object({ code: z.string(), message: z.string() })),
-  created_at: IsoUtc,
+  error_code: nullish(z.string()),
+  searchable: def(z.boolean(), true),
+  unsearchable_reason: nullish(z.string()),
+  warnings: def(z.record(z.string(), z.unknown()), {}),
+  created_at: z.string(),
 });
 
 export const DocumentList = z.object({ documents: z.array(Document) });
@@ -237,6 +258,8 @@ export const Chunk = z.object({
   id: ChunkId,
   document_id: Uuid,
   ordinal: intMin(0),
+  level: nullish(z.enum(['leaf', 'parent'])),
+  kind: nullish(z.string()),
   anchor: z.string(),
   path: def(z.array(z.string()), []),
   page: PageNo,
@@ -245,6 +268,8 @@ export const Chunk = z.object({
   section: nullable(z.string()),
   text: z.string(),
   tokens: nullish(intMin(0)),
+  ref_laws: def(z.array(z.string()), []),
+  flags: def(z.array(z.string()), []),
 });
 
 // ---------- turns (P4) ----------
@@ -274,10 +299,16 @@ export const Turn = z.object({
   session_id: Uuid,
   seq: intMin(1),
   status: TurnStatus,
+  /** Stage in progress while running. */
+  stage: nullish(z.string()),
   outcome: nullish(z.string()),
   refusal_reason: nullish(RefusalReason),
   question: z.string(),
+  /** The query after Q1 (history-aware rewrite). */
+  rewrite: nullish(z.string()),
   answer: nullish(z.string()),
+  /** Sentences the model wrote that no surviving citation backs ("not from your documents"). */
+  unbacked: def(z.array(z.string()), []),
   citations: def(z.array(Citation), []),
   /** Q0–Q10 stage records (the glass box tabs). */
   stages: def(z.array(StageRecord), []),
@@ -290,10 +321,12 @@ export const Turn = z.object({
   provider: nullish(Provider),
   model: nullish(z.string()),
   fallback: nullish(Obj),
+  thinking: def(z.boolean(), false),
   /** Where the question sits in the Paragraph Atlas (centroid of its top-k neighbours). */
   atlas_xy: nullish(z.tuple([z.number(), z.number()])),
   timings_ms: def(z.record(z.string(), intMin(0)), {}),
   error: nullish(z.object({ code: z.string(), message: z.string() })),
+  created_at: nullish(z.string()),
 });
 
 export const TurnList = z.object({ turns: z.array(Turn) });
@@ -314,18 +347,25 @@ export const TurnAccepted = z.object({
 
 export const MemoryNote = z.object({
   turn_seq: intMin(1),
+  /** The note line exactly as it goes into the prompt. */
   text: z.string(),
-  created_at: nullish(IsoUtc),
+  user_message: nullish(z.string()),
+  reply_gave: nullish(z.string()),
+  sources: def(z.array(z.string()), []),
+  created_at: nullish(z.string()),
 });
 
 export const Memory = z.object({
   session_id: Uuid,
+  provider: nullish(Provider),
   window_tokens: intMin(0),
   room_tokens: nullable(intMin(0)),
   projected_tokens: nullable(intMin(0)),
   /** The compaction line as a fraction of the window (0.7 unless lowered, and a lowered line is labelled). */
   line: Score,
+  line_tokens: nullish(intMin(0)),
   line_lowered: def(z.boolean(), false),
+  context_budget_tokens: nullish(intMin(0)),
   notes: def(z.array(MemoryNote), []),
   /** Seq numbers of the turns kept in full. */
   full_turns: def(z.array(intMin(1)), []),
@@ -417,6 +457,7 @@ export type ProviderStatus = z.infer<typeof ProviderStatus>;
 export type ProvidersResponse = z.infer<typeof ProvidersResponse>;
 export type Health = z.infer<typeof Health>;
 export type LibraryDocument = z.infer<typeof LibraryDocument>;
+export type Redistributable = z.infer<typeof Redistributable>;
 export type Library = z.infer<typeof Library>;
 export type Session = z.infer<typeof Session>;
 export type SessionList = z.infer<typeof SessionList>;

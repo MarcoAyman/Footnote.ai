@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTheme } from '../../app/theme';
 import { atlasText } from '../../content/corpus';
-import type { AtlasFamily, DecodedAtlas } from './atlas-decode';
+import type { AtlasFamily, DecodedAtlas } from '../../api/atlas-decode';
 import { familyColour, familyShape, type Shape } from './palette';
 
 export interface AtlasQueryPoint {

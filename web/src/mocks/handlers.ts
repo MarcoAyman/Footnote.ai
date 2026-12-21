@@ -10,9 +10,9 @@ const turns = [D.turnAnswered, D.turnRefused];
 
 export const handlers = [
   http.get(`${API}/health`, () => ok(D.health)),
-  http.get(`${API}/providers`, () => ok({ providers: D.providers })),
-  http.post(`${API}/providers/probe`, () => ok({ providers: D.providers })),
-  http.get(`${API}/library`, () => ok({ documents: [] })),
+  http.get(`${API}/providers`, () => ok(D.providersBody)),
+  http.post(`${API}/providers/probe`, () => ok(D.providersBody)),
+  http.get(`${API}/library`, () => ok({ documents: D.library })),
   http.get(`${API}/library/atlas`, () => new HttpResponse(new ArrayBuffer(0), { headers: { ...headers, 'Content-Type': 'application/octet-stream' } })),
 
   http.get(`${API}/sessions`, () => ok({ sessions: [D.session] })),
@@ -22,13 +22,14 @@ export const handlers = [
   http.delete(`${API}/sessions/:sid`, () => new HttpResponse(null, { status: 204, headers })),
 
   http.get(`${API}/sessions/:sid/documents`, () => ok({ documents: D.documents })),
-  http.post(`${API}/sessions/:sid/documents`, () => ok(D.documents[0]!, 201)),
-  http.post(`${API}/sessions/:sid/documents/attach`, () => ok({ documents: D.documents })),
+  http.post(`${API}/sessions/:sid/documents`, () => ok({ ...D.lease, status: 'queued', pages: null }, 202)),
+  http.post(`${API}/sessions/:sid/documents/attach`, () => ok({ documents: [...D.documents, ...D.library] })),
   http.delete(`${API}/sessions/:sid/documents/:did`, () => new HttpResponse(null, { status: 204, headers })),
-  http.get(`${API}/documents/:did`, ({ params }) => ok({ ...D.documents[0]!, id: String(params.did) })),
-  http.get(`${API}/documents/:did/trace`, ({ params }) => ok({ subject: 'ingest', subject_id: String(params.did), stages: [] })),
-  http.get(`${API}/documents/:did/pages/:n/meta`, () => notFound()),
-  http.get(`${API}/chunks/:cid`, () => notFound()),
+  http.get(`${API}/documents/:did`, ({ params }) => ok({ ...D.lease, id: String(params.did) })),
+  http.get(`${API}/documents/:did/trace`, ({ params }) => ok({ ...D.trace, subject_id: String(params.did) })),
+  http.get(`${API}/documents/:did/pages/:n/meta`, ({ params }) => ok({ ...D.pageMeta, document_id: String(params.did), page: Number(params.n) })),
+  http.get(`${API}/documents/:did/pages/:file`, () => new HttpResponse(D.pageSvg, { headers: { ...headers, 'Content-Type': 'image/svg+xml' } })),
+  http.get(`${API}/chunks/:cid`, ({ params }) => ok({ ...D.chunk, id: String(params.cid) })),
 
   http.post(`${API}/sessions/:sid/turns`, () => ok({ id: D.ids.turnAnswered, session_id: D.ids.session, seq: 1, status: 'running' }, 202)),
   http.get(`${API}/sessions/:sid/turns`, () => ok({ turns })),

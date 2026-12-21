@@ -8,7 +8,7 @@ import { createSource } from './source';
 
 describe('source adapter: mode switch', () => {
   it('live mode reads the API, snapshot mode reads /data files', async () => {
-    const live = fakeFetch({ 'GET /api/v1/providers': { body: { providers: D.providers } } });
+    const live = fakeFetch({ 'GET /api/v1/providers': { body: D.providersBody } });
     const snap = fakeFetch();
     const a = createSource({ mode: 'live', fetch: live.fetch });
     const b = createSource({ mode: 'snapshot', fetch: snap.fetch });
@@ -47,6 +47,15 @@ describe('source adapter: mode switch', () => {
     expect(await s.pageImageUrl(D.ids.bgb, 178)).toBe('/data/pages/A01_p178.webp');
     await expect(s.session('00000000-0000-4000-8000-000000000999')).rejects.toMatchObject({ code: 'not_found' });
     expect(f.calls.filter((c) => c.url === '/data/session_abc.json')).toHaveLength(1); // loaded once
+  });
+
+  it('atlasMeta reads the static sidecar in both modes: parsed, null when malformed, snapshot_missing when absent', async () => {
+    const meta = { version: 1, count: 2, families: [{ id: 1, name: 'Gesetze' }] };
+    const ok = fakeFetch({ 'GET /data/atlas.json': { body: meta } });
+    expect(await createSource({ mode: 'live', fetch: ok.fetch }).atlasMeta()).toEqual(meta);
+    const bad = fakeFetch({ 'GET /data/atlas.json': { body: { version: 'x' } } });
+    expect(await createSource({ mode: 'snapshot', fetch: bad.fetch }).atlasMeta()).toBeNull();
+    await expect(createSource({ mode: 'snapshot', fetch: fakeFetch().fetch }).atlasMeta()).rejects.toMatchObject({ code: 'snapshot_missing' });
   });
 
   it('a static host answering index.html for a missing JSON file counts as missing', async () => {

@@ -24,6 +24,26 @@ export function issueSummary(error: { issues: ReadonlyArray<{ path: ReadonlyArra
     .join('; ');
 }
 
+/**
+ * Who may read a document's pages, trace and chunks: a session upload is visible only with `?session_id=` of its
+ * session; `turnId` + `cite` ask page meta for that citation's quote boxes.
+ */
+export interface DocScope {
+  sessionId?: string | null;
+  turnId?: string | null;
+  cite?: number | null;
+}
+
+function qs(scope?: DocScope): string {
+  if (!scope) return '';
+  const p = new URLSearchParams();
+  if (scope.sessionId) p.set('session_id', scope.sessionId);
+  if (scope.turnId) p.set('turn', scope.turnId);
+  if (scope.cite != null) p.set('cite', String(scope.cite));
+  const q = p.toString();
+  return q ? `?${q}` : '';
+}
+
 export function createClient(opts: ClientOptions = {}) {
   const base = opts.baseUrl ?? API_BASE;
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
@@ -97,11 +117,12 @@ export function createClient(opts: ClientOptions = {}) {
     detach: async (sid: string, did: string) => {
       await send('DELETE', `/sessions/${enc(sid)}/documents/${enc(did)}`);
     },
-    document: (did: string, signal?: AbortSignal) => json(S.Document, 'GET', `/documents/${enc(did)}`, undefined, signal),
-    trace: (did: string, signal?: AbortSignal) => json(S.StageEnvelope, 'GET', `/documents/${enc(did)}/trace`, undefined, signal),
-    pageImageUrl: (did: string, n: number) => `${base}/documents/${enc(did)}/pages/${n}.webp`,
-    pageMeta: (did: string, n: number, signal?: AbortSignal) => json(S.PageMeta, 'GET', `/documents/${enc(did)}/pages/${n}/meta`, undefined, signal),
-    chunk: (id: string, signal?: AbortSignal) => json(S.Chunk, 'GET', `/chunks/${S.ChunkId.parse(id)}`, undefined, signal),
+    document: (did: string, signal?: AbortSignal, scope?: DocScope) => json(S.Document, 'GET', `/documents/${enc(did)}${qs(scope)}`, undefined, signal),
+    trace: (did: string, signal?: AbortSignal, scope?: DocScope) => json(S.StageEnvelope, 'GET', `/documents/${enc(did)}/trace${qs(scope)}`, undefined, signal),
+    pageImageUrl: (did: string, n: number, scope?: DocScope) => `${base}/documents/${enc(did)}/pages/${n}.webp${qs(scope)}`,
+    pageMeta: (did: string, n: number, signal?: AbortSignal, scope?: DocScope) =>
+      json(S.PageMeta, 'GET', `/documents/${enc(did)}/pages/${n}/meta${qs(scope)}`, undefined, signal),
+    chunk: (id: string, signal?: AbortSignal, scope?: DocScope) => json(S.Chunk, 'GET', `/chunks/${S.ChunkId.parse(id)}${qs(scope)}`, undefined, signal),
 
     startTurn: (sid: string, body: S.TurnStart) => json(S.TurnAccepted, 'POST', `/sessions/${enc(sid)}/turns`, S.TurnStart.parse(body)),
     turn: (tid: string, signal?: AbortSignal) => json(S.Turn, 'GET', `/turns/${enc(tid)}`, undefined, signal),

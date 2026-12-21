@@ -6,11 +6,12 @@
  *   `snapshot_read_only`, and the UI turns asking off. A missing file rejects with `snapshot_missing`, so a view can
  *   say "not exported yet" instead of breaking.
  *
- * Results (`/data/results/*.json`), the atlas query file and library snapshot are static in both modes: no API route
- * serves eval results.
+ * Results (`/data/results/*.json`), the atlas query file and the atlas sidecar are static in both modes: no API route
+ * serves eval results or atlas.json.
  */
 import type * as z from 'zod/mini';
-import { createClient, issueSummary, type ApiClient } from './client';
+import { parseAtlasMeta, type AtlasMeta } from './atlas-decode';
+import { createClient, issueSummary, type ApiClient, type DocScope } from './client';
 import { ApiError } from './errors';
 import * as S from './schemas';
 
@@ -37,6 +38,8 @@ export interface Source {
   resultsLatest(signal?: AbortSignal): Promise<S.ResultsLatest>;
   resultsTable(name: ResultsTableName, signal?: AbortSignal): Promise<S.ResultsTable>;
   atlasQueries(signal?: AbortSignal): Promise<S.AtlasQueries>;
+  /** The atlas sidecar `atlas.json` (family names, UMAP parameters); null when malformed, `snapshot_missing` when absent. */
+  atlasMeta(signal?: AbortSignal): Promise<AtlasMeta | null>;
 
   sessions(signal?: AbortSignal): Promise<S.Session[]>;
   session(sid: string, signal?: AbortSignal): Promise<S.Session>;
@@ -44,11 +47,12 @@ export interface Source {
   turns(sid: string, signal?: AbortSignal): Promise<S.Turn[]>;
   turn(tid: string, signal?: AbortSignal): Promise<S.Turn>;
   memory(sid: string, signal?: AbortSignal): Promise<S.Memory>;
-  trace(did: string, signal?: AbortSignal): Promise<S.StageEnvelope>;
-  pageMeta(did: string, n: number, signal?: AbortSignal): Promise<S.PageMeta>;
+  /** `scope` (live): a session upload is only visible with its session id; page meta carries quote boxes for turn + cite. */
+  trace(did: string, signal?: AbortSignal, scope?: DocScope): Promise<S.StageEnvelope>;
+  pageMeta(did: string, n: number, signal?: AbortSignal, scope?: DocScope): Promise<S.PageMeta>;
   /** URL for an <img> of a rendered page; null when the snapshot has no image for it. */
-  pageImageUrl(did: string, n: number, signal?: AbortSignal): Promise<string | null>;
-  chunk(id: string, signal?: AbortSignal): Promise<S.Chunk>;
+  pageImageUrl(did: string, n: number, signal?: AbortSignal, scope?: DocScope): Promise<string | null>;
+  chunk(id: string, signal?: AbortSignal, scope?: DocScope): Promise<S.Chunk>;
 
   createSession(body?: S.SessionCreate): Promise<S.Session>;
   patchSession(sid: string, body: S.SessionPatch): Promise<S.Session>;
@@ -97,18 +101,19 @@ export function createSource(opts: SourceOptions): Source {
     resultsLatest: (signal?: AbortSignal) => files.json(S.ResultsLatest, 'results/latest.json', signal),
     resultsTable: (name: ResultsTableName, signal?: AbortSignal) => files.json(S.ResultsTable, `results/${name}.json`, signal),
     atlasQueries: (signal?: AbortSignal) => files.json(S.AtlasQueries, 'atlas_queries.json', signal),
+    atlasMeta: async (signal?: AbortSignal) => parseAtlasMeta(await (await files.raw('atlas.json', signal)).json().catch(() => null)),
   };
   return opts.mode === 'live' ? liveSource(createClient({ baseUrl: opts.apiBase, fetch: doFetch }), shared) : snapshotSource(files, shared, opts.snapshotSession ?? null, dataBase);
 }
 
-type Shared = Pick<Source, 'resultsLatest' | 'resultsTable' | 'atlasQueries'>;
+type Shared = Pick<Source, 'resultsLatest' | 'resultsTable' | 'atlasQueries' | 'atlasMeta'>;
 
 function liveSource(api: ApiClient, shared: Shared): Source {
   return {
     mode: 'live',
     canAsk: true,
     ...shared,
-    providers: async (signal) => (await api.providers(signal)).providers,
+    providers: async (signal) => Object.values((await api.providers(signal)).providers),
     library: async (signal) => (await api.library(signal)).documents,
     atlas: (signal) => api.atlas(signal),
     sessions: async (signal) => (await api.sessions(signal)).sessions,
@@ -117,10 +122,10 @@ function liveSource(api: ApiClient, shared: Shared): Source {
     turns: async (sid, signal) => (await api.turns(sid, signal)).turns,
     turn: (tid, signal) => api.turn(tid, signal),
     memory: (sid, signal) => api.memory(sid, signal),
-    trace: (did, signal) => api.trace(did, signal),
-    pageMeta: (did, n, signal) => api.pageMeta(did, n, signal),
-    pageImageUrl: async (did, n) => api.pageImageUrl(did, n),
-    chunk: (id, signal) => api.chunk(id, signal),
+    trace: (did, signal, scope) => api.trace(did, signal, scope),
+    pageMeta: (did, n, signal, scope) => api.pageMeta(did, n, signal, scope),
+    pageImageUrl: async (did, n, _signal, scope) => api.pageImageUrl(did, n, scope),
+    chunk: (id, signal, scope) => api.chunk(id, signal, scope),
     createSession: (body) => api.createSession(body),
     patchSession: (sid, body) => api.patchSession(sid, body),
     deleteSession: (sid) => api.deleteSession(sid),
@@ -128,7 +133,7 @@ function liveSource(api: ApiClient, shared: Shared): Source {
     upload: (sid, file) => api.upload(sid, file),
     detach: (sid, did) => api.detach(sid, did),
     startTurn: (sid, body) => api.startTurn(sid, body),
-    probe: async (full) => (await api.probe({ full })).providers,
+    probe: async (full) => Object.values((await api.probe({ full })).providers),
   };
 }
 

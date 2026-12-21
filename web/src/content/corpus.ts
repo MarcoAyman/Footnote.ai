@@ -57,7 +57,9 @@ export const filters = {
 
 export const licenceText = {
   yes: 'yes',
+  open: 'yes · open licence',
   no: 'no · fetch-only',
+  unknown: '—',
   fetchNote: 'Text is not shipped in public artefacts; the source link is.',
   source: 'source',
 };

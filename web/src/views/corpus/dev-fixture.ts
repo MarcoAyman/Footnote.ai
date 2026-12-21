@@ -5,7 +5,7 @@
  * generated: it is not the library, not a recorded run, and the page labels it as such.
  */
 import type { AtlasQueries, LibraryDocument } from '../../api/schemas';
-import { encodeAtlas, type AtlasMeta } from './atlas-decode';
+import { encodeAtlas, type AtlasMeta } from '../../api/atlas-decode';
 
 /** Deterministic pseudo-random numbers (mulberry32) so screenshots do not flicker. */
 function rng(seed: number) {
@@ -54,12 +54,13 @@ export function fixtureLibrary(): LibraryDocument[] {
     const pages = 4 + Math.floor(rand() * 120);
     return {
       id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      name: `FIXTURE_${String(i + 1).padStart(2, '0')}.pdf`,
       file: `FIXTURE_${String(i + 1).padStart(2, '0')}.pdf`,
       title: `Synthetic document ${i + 1}`,
       family: FAMILIES[i % FAMILIES.length]!,
       language: 'de',
       licence,
-      fetch_only: fetchOnly,
+      redistributable: fetchOnly ? 'no' : licence.startsWith('CC') ? 'open-licence' : 'yes',
       source_url: fetchOnly ? 'https://example.org/source' : null,
       pages,
       lanes: { text: pages - (i % 5 === 0 ? 3 : 0), ...(i % 5 === 0 ? { ocr: 3 } : {}) },
