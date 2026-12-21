@@ -1,17 +1,25 @@
 """Error envelope (decision S8): {"error": {"code", "message", "request_id"[, "details"]}}.
 
 Messages are fixed strings per code. Input values, exception messages and bodies never reach a response or a log.
+
+Unhandled exceptions: Starlette's ServerErrorMiddleware sends the 500 envelope (through the `Exception` handler)
+and then re-raises, so the ASGI server would log the message and the traceback. `install_error_handlers` therefore
+wraps the whole middleware stack in `LastResort`, which logs the exception type name and the request id only, sends
+the 500 envelope if nothing was sent yet, and never re-raises.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+import uuid
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from footnote.types import ERROR_ALT_STATUS, ERROR_HTTP_STATUS, ErrorCode
 
@@ -70,7 +78,69 @@ def _resp(request: Request, status: int, code: ErrorCode, **kw: Any) -> JSONResp
     return JSONResponse(envelope(code, rid, **kw), status_code=status, headers={"X-Request-Id": rid})
 
 
+class LastResort:
+    """Outermost ASGI layer (outside ServerErrorMiddleware): no exception leaves the app.
+
+    Logs `unhandled exception: <TypeName> request_id=<id>` and nothing else (never the message, the traceback or
+    the body). When the response has not started it sends the standard 500 envelope; when it has, the response is
+    left incomplete and the server closes the connection. Lifespan and websocket scopes pass through untouched.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def send_tracked(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_tracked)
+        except Exception as exc:  # noqa: BLE001 - the last line of defence; type name only
+            rid = str((scope.get("state") or {}).get("request_id") or uuid.uuid4().hex)
+            log.error("unhandled exception: %s request_id=%s", type(exc).__name__, rid)
+            if started:
+                return
+            body = json.dumps(envelope(ErrorCode.INTERNAL_ERROR, rid), separators=(",", ":")).encode()
+            try:
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 500,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length", str(len(body)).encode()),
+                            (b"x-request-id", rid.encode()),
+                            (b"x-content-type-options", b"nosniff"),
+                            (b"referrer-policy", b"no-referrer"),
+                        ],
+                    }
+                )
+                await send({"type": "http.response.body", "body": body})
+            except Exception as send_exc:  # noqa: BLE001 - client gone: nothing left to tell it
+                log.error("unhandled exception: %s request_id=%s", type(send_exc).__name__, rid)
+
+
+def _install_last_resort(app: FastAPI) -> None:
+    """Wrap the middleware stack Starlette builds on the first request in `LastResort`."""
+    build = app.build_middleware_stack
+
+    def build_with_last_resort() -> ASGIApp:
+        return LastResort(build())
+
+    app.build_middleware_stack = build_with_last_resort  # type: ignore[method-assign]
+
+
 def install_error_handlers(app: FastAPI) -> None:
+    _install_last_resort(app)
+
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
         return _resp(request, exc.status, exc.code, message=exc.message, details=exc.details)
@@ -98,6 +168,5 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
-        # Type name only: the message can hold document text.
-        log.error("unhandled exception: %s", type(exc).__name__)
+        # ServerErrorMiddleware re-raises after this response; LastResort logs it (type name only) and stops it.
         return _resp(request, 500, ErrorCode.INTERNAL_ERROR)
