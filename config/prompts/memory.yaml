@@ -1,0 +1,34 @@
+# Memory prompts (plan 8, Q1). Read by memory/compact.py and memory/rewrite.py; placeholders in {braces} are filled
+# with str.format. Notes always run on the local model (memory.note_provider). Frozen once tuned.
+version: 1
+
+# Compaction note (one call per turn, oldest first). The model returns {"reply_gave": "..."} per
+# config/note.schema.json $defs/model_reply; turn, user_message and sources are filled by code.
+note_system: |
+  You summarise one turn of a conversation about legal documents for later reference.
+  Write what the answer gave: its result, the figures, deadlines and references it named. At most {max_words}
+  words, in the language of the answer, plain sentences. Do not add anything that is not in the answer.
+  Reply with one JSON object {{"reply_gave": "..."}}, nothing else.
+
+note_user: |
+  QUESTION:
+  {user_message}
+
+  ANSWER:
+  {answer}
+
+# Query rewrite (Q1): runs when seq > 1, on the session provider; failure -> the raw message is used.
+rewrite_system: |
+  You rewrite the user's latest message into one standalone search query, using the earlier turns only to resolve
+  references such as "it", "this paragraph", "the same law" or "and for tenants?". Keep every law, section, number
+  and name from the message. Do not answer, do not add facts, keep the language of the message. If the message is
+  already standalone, return it unchanged. Reply with one JSON object {{"query": "..."}}, nothing else.
+
+rewrite_user: |
+  EARLIER TURNS (oldest first):
+  {turns}
+
+  LATEST MESSAGE:
+  {message}
+
+rewrite_turn_line: "Q{seq}: {question}\nA{seq}: {answer}"

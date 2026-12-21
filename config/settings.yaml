@@ -26,6 +26,7 @@ paths:
   web_data_dir: web/public/data               # snapshot files written by `make export` (11.6); frozen
   web_dist_dir: web/dist                      # built web app served by the API (4.1); tunable
   shm_dir: /dev/shm                           # clear temp files for uploads live only here, footnote-<job>/ (4.4); frozen
+  recorded_dir: web/src/api/__recorded__      # real API bodies for the web contract check, written by the P4 integration job; frozen
 
 db:
   host: 127.0.0.1           # Postgres container publishes on loopback only (4.1); frozen
@@ -59,6 +60,7 @@ api:
   max_upload_bytes: 52428800  # 50 MB upload cap -> 413 file_too_large (4.5); frozen
   pdf_magic: "%PDF-"        # uploads must start with this -> else 415 (4.5); frozen
   version: 0.1.0            # reported by /health; tunable
+  turn_workers: 2           # background turn threads; turns of one session still run in seq order (11.5); tunable
 
 sessions:
   default_provider: ollama  # new sessions default to Local; Cloud only by explicit choice (F4, 7.1); frozen
@@ -169,8 +171,8 @@ retrieval:
     bm25: 1.0
     dense: 1.0
   fused_top_k: 10           # MRR@10 / nDCG@10 cut (10.5); frozen
-  grade_ok_min: null        # evidence-grade thresholds: P4 defaults, then constrained optimum on dev (10.4); tunable until `eval-freeze`
-  grade_low_min: null       # below this -> grade `none` -> refused by code (Q4); tunable until `eval-freeze`
+  grade_ok_min: 0.50        # grade signal = best dense cosine in the fused top 10; >= this (or an anchor hit) -> `ok`. P4 default, then constrained optimum on dev (10.4); tunable until `eval-freeze`
+  grade_low_min: 0.30       # below this -> grade `none` -> refused by code (Q4); same rule; tunable until `eval-freeze`
   bm25_k1: 1.2              # BM25 term saturation (9.2); frozen at P4 value
   bm25_b: 0.75              # BM25 length normalisation (9.2); frozen at P4 value
   stemmer_languages: [german, english]  # PyStemmer Snowball (D21); frozen
@@ -179,10 +181,12 @@ retrieval:
 answer:
   min_quote_words: 6        # a quote needs >= 6 words or the whole leaf (Q8); frozen
   schema_repair_calls: 1    # one repair call, then failed (D7, Q7); frozen
+  max_passages: 12          # Q5 never selects more blocks than this, budget permitting; frozen at P4 value
 
 memory:
   trigger_share: 0.70       # compact at 70% of the window, on the projected next request (F7, 8); frozen
   keep_last_answered: 2     # last 2 answered turns always kept in full (F7); frozen
+  rewrite_turns: 2          # Q1 sees the last 2 answered turns (5.2); frozen
   context_budget_tokens:    # passages budget per request (0.2 #4, Q5); frozen
     local: 6000
     local_thinking: 4000

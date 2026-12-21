@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "footnote/note.schema.json",
+  "title": "note",
+  "description": "Compaction note for one answered turn (plan 8). The model writes only reply_gave ($defs/model_reply); turn, user_message (verbatim) and sources are filled by code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["turn", "user_message", "reply_gave", "sources"],
+  "properties": {
+    "turn": {"type": "integer", "minimum": 1},
+    "user_message": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "reply_gave": {"type": "string", "minLength": 1, "maxLength": 600},
+    "sources": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "model_reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reply_gave"],
+      "properties": {"reply_gave": {"type": "string", "minLength": 1, "maxLength": 600}}
+    }
+  }
+}

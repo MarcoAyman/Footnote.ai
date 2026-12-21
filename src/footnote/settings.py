@@ -53,6 +53,7 @@ class PathsSettings(_Model):
     web_data_dir: str
     web_dist_dir: str
     shm_dir: str
+    recorded_dir: str
 
 
 class DbSettings(_Model):
@@ -77,6 +78,7 @@ class ApiSettings(_Model):
     max_upload_bytes: int = Field(gt=0)
     pdf_magic: str
     version: str
+    turn_workers: int = Field(default=2, gt=0)
 
 
 class SessionSettings(_Model):
@@ -190,8 +192,8 @@ class RetrievalSettings(_Model):
     rrf_k: int = Field(gt=0)
     weights: ArmWeights
     fused_top_k: int = Field(gt=0)
-    grade_ok_min: float | None = None
-    grade_low_min: float | None = None
+    grade_ok_min: float = Field(ge=-1, le=1)
+    grade_low_min: float = Field(ge=-1, le=1)
     bm25_k1: float
     bm25_b: float
     stemmer_languages: tuple[str, ...]
@@ -201,6 +203,7 @@ class RetrievalSettings(_Model):
 class AnswerSettings(_Model):
     min_quote_words: int = Field(gt=0)
     schema_repair_calls: int = Field(ge=0)
+    max_passages: int = Field(gt=0)
 
 
 class ContextBudgets(_Model):
@@ -212,6 +215,7 @@ class ContextBudgets(_Model):
 class MemorySettings(_Model):
     trigger_share: float = Field(gt=0, lt=1)
     keep_last_answered: int = Field(ge=0)
+    rewrite_turns: int = Field(gt=0)
     context_budget_tokens: ContextBudgets
     trigger_override_tokens: int | None = None
     note_provider: Literal["ollama"]
