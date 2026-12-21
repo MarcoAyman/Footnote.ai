@@ -47,9 +47,25 @@ def _worker_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--once", action="store_true", help="process at most one job, then exit")
 
 
+_INGEST_STAGES = ["triage", "convert", "normalise", "tree", "chunk", "metadata", "embed", "store"]
+
+
 def _ingest_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--index", choices=["all", "slice"], default="all")
     p.add_argument("--fresh", action="store_true", help="ignore finished documents and start over")
+    p.add_argument("--only", default=None, help="comma list of manifest doc ids or file names")
+    p.add_argument("--until", choices=_INGEST_STAGES, default="store", help="last stage to run")
+
+
+def _ingest_doc_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("ref", help="manifest doc id (A01), file name, or a PDF path (never stored)")
+    p.add_argument("--until", choices=_INGEST_STAGES, default="store", help="last stage to run")
+    p.add_argument("--run", default=None, help="add to this ingest run instead of a new one")
+
+
+def _ingest_status_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--run", default=None, help="run id (default: the latest ingest run)")
+    p.add_argument("--json", action="store_true")
 
 
 def _ask_args(p: argparse.ArgumentParser) -> None:
@@ -102,6 +118,22 @@ COMMANDS: tuple[Command, ...] = (
         "P2",
         "build the index",
         _ingest_args,
+    ),
+    Command(
+        ("ingest", "doc"),
+        "footnote.ingest.pipeline",
+        "cli_ingest_doc",
+        "P2",
+        "ingest one document into a run",
+        _ingest_doc_args,
+    ),
+    Command(
+        ("ingest", "status"),
+        "footnote.ingest.pipeline",
+        "cli_ingest_status",
+        "P2",
+        "per-document stage status of an ingest run",
+        _ingest_status_args,
     ),
     Command(
         ("ask",), "footnote.api.routes.ask", "cli_ask", "P4", "stateless ask over the library", _ask_args

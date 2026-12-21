@@ -12,6 +12,7 @@ def test_every_command_parses():
         ("eval", "run"): ["eval", "run", "--split", "dev"],
         ("eval", "rescore"): ["eval", "rescore", "--run", "x"],
         ("eval", "repro"): ["eval", "repro", "--level", "ingest"],
+        ("ingest", "doc"): ["ingest", "doc", "A01"],
     }
     for cmd in cli.COMMANDS:
         argv = samples.get(cmd.words, list(cmd.words))
