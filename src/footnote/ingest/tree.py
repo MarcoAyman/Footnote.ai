@@ -54,7 +54,7 @@ from footnote.ingest.model import (
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 
 SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 SUP_TO_DIGITS = str.maketrans(SUPERSCRIPTS, "0123456789")
@@ -73,6 +73,11 @@ _ABSORB = frozenset(
         NodeKind.TABLE,
     }
 )
+
+
+# Kinds that may open inside an open block / Abs. (Nr. items, Buchst.); everything else closes _FLAT nodes first.
+_NESTING = frozenset({NodeKind.NUMBER, NodeKind.LETTER})
+_FLAT = frozenset({NodeKind.BLOCK, NodeKind.EDITORIAL, NodeKind.TABLE, NodeKind.NUMBER, NodeKind.LETTER})
 
 
 # --- lines -----------------------------------------------------------------------------------------
@@ -183,6 +188,10 @@ class _Builder:
         title: str | None = None,
         namespace: str | None = None,
     ) -> _Raw:
+        if kind not in _NESTING:  # a block / note / table never holds structure: close it first
+            while len(self.stack) > 1 and self.raw[self.stack[-1]].kind in _FLAT:
+                n = self.raw[self.stack.pop()]
+                n.end = max(n.start, self.last_end)
         self.close_to(level)
         parent = self.stack[-1]
         ns = namespace or self.raw[parent].namespace
@@ -1117,7 +1126,14 @@ class _Parser:
                 self.numbered = True
                 b.consume(ln)
                 continue
-            top_clause = b.find_open(NodeKind.CLAUSE)
+            top_clause = next(
+                (
+                    b.raw[j]
+                    for j in reversed(b.stack)
+                    if b.raw[j].kind is NodeKind.CLAUSE and b.raw[j].level < _SUBCLAUSE
+                ),
+                None,
+            )
             if top_clause is not None:
                 sub = _subclause(t, top_clause)
                 if sub:
@@ -1363,6 +1379,7 @@ def parse(
     if not p.numbered and cfg.tree != "generic":
         p = _Parser(doc, lines, cfg, language, law, doc_title)
         p.generic()
+    p.b.close_to(1)  # close the nodes still open at the end, so the last Abs. has its span
     p.sentences()
     nodes = p.b.finish()
     numbered = p.numbered or any(n.kind in (NodeKind.SECTION, NodeKind.CLAUSE, NodeKind.RN) for n in nodes)
