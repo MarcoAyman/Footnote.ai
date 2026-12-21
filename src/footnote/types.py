@@ -127,6 +127,7 @@ class ProviderReason(StrEnum):
     MODEL_MISSING = "model_missing"
     DIGEST_MISMATCH = "digest_mismatch"
     PARTIAL_OFFLOAD = "partial_offload"  # available, but a visible warning (7.2)
+    PAUSED = "paused"  # never probed, and probes pause while the ingest lock exists (7.2)
 
 
 class ProviderStatus(BaseModel):

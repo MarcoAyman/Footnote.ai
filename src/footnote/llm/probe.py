@@ -67,6 +67,11 @@ def _ingest_locked(s: Settings) -> bool:
     return s.resolve(s.probe.ingest_lock_path).exists()
 
 
+def _paused(provider: Provider, s: Settings) -> ProviderStatus:
+    """No probe result yet and probing is paused: unavailable with reason `paused` (not cached)."""
+    return _never(provider, s).model_copy(update={"reason": ProviderReason.PAUSED})
+
+
 # --- Ollama ---------------------------------------------------------------------------------------
 
 
@@ -151,10 +156,13 @@ def _client(s: Settings) -> httpx.Client:
 
 
 def probe_light(settings: Settings | None = None) -> dict[Provider, ProviderStatus]:
-    """Ollama tags + show only (never loads a model); NVIDIA cached for `probe.nvidia_cache_s`."""
+    """Ollama tags + show only (never loads a model); NVIDIA cached for `probe.nvidia_cache_s`.
+
+    While the ingest lock exists nothing is probed: cached results come back unchanged, and a provider never
+    probed yet comes back unavailable with reason `paused`."""
     s = settings or get_settings()
-    if _ingest_locked(s) and _CACHE:
-        return cached_status(s)
+    if _ingest_locked(s):
+        return {p: _CACHE.get(p) or _paused(p, s) for p in Provider}
     with _client(s) as http:
         out = {Provider.OLLAMA: _probe_ollama(s, False, http)}
         fresh = (

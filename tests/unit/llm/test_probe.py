@@ -166,3 +166,38 @@ def test_nvidia_all_bad_request(s):
     st = probe._probe_nvidia(s, httpx.Client())
     assert not st.available and st.reason is ProviderReason.BAD_REQUEST and st.retired == ()
     assert route.call_count == len(s.providers.nvidia.chat_models)
+
+
+@pytest.fixture
+def locked(make_settings, tmp_path):
+    lock = tmp_path / ".ingest.lock"
+    lock.write_text("ingest")
+    return make_settings(
+        env={"NVIDIA_API_KEY": KEY},
+        overrides={
+            "providers": {"ollama": {"chat_model_digest": None}},
+            "probe": {"ingest_lock_path": str(lock)},
+        },
+    )
+
+
+@respx.mock
+def test_light_probe_never_probes_during_ingest_even_with_empty_cache(locked):
+    ol_tags = respx.get(f"{OL}/api/tags").respond(200, json={"models": []})
+    nv = respx.post(NV).respond(200, json=OK)
+    r = probe.probe_light(locked)
+    assert ol_tags.call_count == 0 and nv.call_count == 0
+    assert all(not st.available and st.reason is ProviderReason.PAUSED for st in r.values())
+    assert all(st.probed_at is None for st in r.values())
+    assert probe._CACHE == {}  # a pause is not a probe result
+
+
+@respx.mock
+def test_light_probe_returns_cached_unchanged_during_ingest(locked):
+    tags()
+    respx.post(NV).respond(200, json=OK)
+    first = probe.probe_light(locked.model_copy(update={"probe": locked.probe.model_copy(
+        update={"ingest_lock_path": "does/not/exist.lock"})}))  # fmt: skip
+    calls = len(respx.calls)
+    again = probe.probe_light(locked)
+    assert again == first and len(respx.calls) == calls
