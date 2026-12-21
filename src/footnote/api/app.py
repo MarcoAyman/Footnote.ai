@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from footnote.api.errors import install_error_handlers
-from footnote.api.routes import health
+from footnote.api.routes import documents, health, library
 from footnote.api.security import LocalGuard
 from footnote.runs.canonical import write_json
 from footnote.settings import Settings, get_settings
@@ -30,6 +30,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = s
     install_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(library.router, prefix=API_PREFIX)
+    app.include_router(documents.router, prefix=API_PREFIX)
     dist = s.resolve(s.paths.web_dist_dir)
     if dist.is_dir():
         from fastapi.staticfiles import StaticFiles
