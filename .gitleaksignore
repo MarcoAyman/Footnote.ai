@@ -7,3 +7,5 @@ ff35989b664bf9121461732549c6a37792c3a136:tests/unit/test_settings.py:generic-api
 7b04db0cfe16b81da688d0fda3f07a163cf3e36f:tests/unit/llm/test_fallback.py:generic-api-key:11
 7b04db0cfe16b81da688d0fda3f07a163cf3e36f:tests/unit/llm/test_probe.py:generic-api-key:13
 e52cb2e56e6a1751e8ffbc6505f727b2a14f2216:tests/unit/llm/test_client.py:generic-api-key:15
+# Public sha256 of the frozen test split in the exported results snapshot (a checksum, not a secret).
+ba3c3cc075c5c229080e39c4183d78df1a6766f4:web/public/data/results/latest.json:generic-api-key:1
