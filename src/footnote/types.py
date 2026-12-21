@@ -158,6 +158,13 @@ class DocumentScope(StrEnum):
     SESSION = "session"
 
 
+class DocumentStatus(StrEnum):
+    QUEUED = "queued"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+
+
 class TurnStatus(StrEnum):
     RUNNING = "running"
     ANSWERED = "answered"
