@@ -1,19 +1,25 @@
 import { Chip, ErrorState, Skeleton } from '../../design/primitives';
-import { forestCaption, measures, proofHead, providersColumns } from '../../content/proof';
-import type { ResultsLatest } from '../../api/schemas';
+import {
+  forestCaption,
+  headlineCards,
+  measures,
+  noRun,
+  preregLinks,
+  preregNote,
+  proofHead,
+  providersColumns,
+  questionTypes,
+  sections,
+  sliceMeasures,
+  targetsNote,
+  typeMeasures,
+} from '../../content/proof';
+import type { ResultsLatest, ResultsTable } from '../../api/schemas';
 import { useResource } from '../../api/useResource';
 import { useSource } from '../../app/source-context';
 import { useTitle } from '../../app/useTitle';
+import { cell, cellText, fmt, fmtCi, sliceKey, typeKey, type Value } from './results-model';
 import './proof.css';
-
-type Value = { value: number; ci_low?: number | null; ci_high?: number | null; n?: number | null } | null | undefined;
-
-const fmt = (v: Value) => (v ? v.value.toFixed(2) : '—');
-
-function cell(latest: ResultsLatest | null, key: string, provider: string): Value {
-  if (!latest || latest.placeholder) return null;
-  return latest.metrics.find((m) => m.key === key)?.by_provider[provider];
-}
 
 /** Whisker on a 0..1 scale; dashed and empty while the interval does not exist. */
 function Whisker({ v }: { v: Value }) {
@@ -27,77 +33,276 @@ function Whisker({ v }: { v: Value }) {
   );
 }
 
-/** Proof (route `/proof`). P5a shell: the forest table reads results/latest.json and shows "—" for anything unmeasured. */
+/** One headline measure: the local value large (it is the pre-registered headline), the cloud value beside it. */
+function HeadlineCard({ latest, mkey }: { latest: ResultsLatest | null; mkey: string }) {
+  const m = measures.find((x) => x.key === mkey);
+  if (!m) return null;
+  const local = cell(latest, mkey, 'ollama');
+  const cloud = cell(latest, mkey, 'nvidia');
+  const ci = fmtCi(local, m.kind);
+  return (
+    <li className="hcard" aria-label={m.label}>
+      <h3 className="t-label">{m.label}</h3>
+      <p className="hcard__v tabular">
+        <span className="sr-only">{local ? 'Local: ' : 'Local: not measured'}</span>
+        {fmt(local, m.kind)}
+      </p>
+      <p className="hcard__ci">{local ? (ci ?? 'interval not exported') : noRun.short}</p>
+      <p className="hcard__cloud">
+        <span>Cloud</span> <b className="tabular">{fmt(cloud, m.kind)}</b>
+      </p>
+      <p className="hcard__what">{headlineCards[mkey]?.what}</p>
+    </li>
+  );
+}
+
+/** Rows of a results table (providers, repro): columns come from the rows themselves, so P6 can add fields freely. */
+function RowsTable({ title, res, empty }: { title: string; res: { status: string; data?: ResultsTable; error?: { code: string } }; empty: string }) {
+  const rows = res.data?.rows ?? [];
+  const cols = rows.length ? Object.keys(rows[0] ?? {}) : [];
+  return (
+    <div className="rows">
+      <h3 className="t-label">{title}</h3>
+      {res.status === 'loading' ? (
+        <Skeleton lines={2} label={`Loading ${title}`} />
+      ) : rows.length === 0 ? (
+        <p className="rows__empty">{empty}</p>
+      ) : (
+        <div className="table-scroll" role="region" aria-label={`${title} table`} tabIndex={0}>
+          <table className="plain">
+            <thead>
+              <tr>
+                {cols.map((c) => (
+                  <th key={c} scope="col">
+                    {c.replace(/_/g, ' ')}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  {cols.map((c) => (
+                    <td key={c} className="mono">
+                      {cellText(r[c])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Proof (route `/proof`): headline measures, both providers, per type, the redistributable slice, run record, links. */
 export default function ProofView() {
   useTitle('Proof');
   const source = useSource();
   const res = useResource('latest', (s) => source.resultsLatest(s));
+  const providers = useResource('results-providers', (s) => source.resultsTable('providers', s).catch(() => ({ rows: [], placeholder: true }) as ResultsTable));
+  const repro = useResource('results-repro', (s) => source.resultsTable('repro', s).catch(() => ({ rows: [], placeholder: true }) as ResultsTable));
   const latest = res.status === 'ready' ? res.data : null;
   const missing = res.status === 'error' && res.error.code === 'snapshot_missing';
   const measured = latest !== null && !latest.placeholder;
+  const shown = res.status === 'ready' || missing;
 
   return (
     <div className="wrap proof">
-      <div className="proof-grid">
-        <header className="view-head">
-          <h1 className="t-h2">
-            {proofHead.title.lead} <em>{proofHead.title.em}</em>
-          </h1>
-          <p className="t-body">{proofHead.intro}</p>
-          {!measured && (
-            <Chip tone="pending" className="proof__pending">
-              {proofHead.pending}
-            </Chip>
-          )}
-          <dl className="hashline">
-            <div>
-              <dt>{proofHead.lock}</dt>
-              <dd>{latest?.lock_sha256 ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>{proofHead.runs}</dt>
-              <dd>{latest?.runs_per_provider ?? '—'}</dd>
-            </div>
-          </dl>
-        </header>
-        <div className="proof__table">
-          {res.status === 'loading' && <Skeleton lines={6} label="Loading results" />}
-          {res.status === 'error' && !missing && <ErrorState title="The results file did not load" message={res.error.message} code={res.error.code} onRetry={res.reload} />}
-          {(res.status === 'ready' || missing) && (
-            <table className="forest">
-              <caption>{forestCaption}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Measure</th>
-                  {providersColumns.map((p) => (
-                    <th scope="col" key={p.key}>
-                      {p.label}
-                    </th>
-                  ))}
-                  <th scope="col" className="ci">
-                    Interval (Local)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {measures.map((m) => (
-                  <tr key={m.key}>
-                    <th scope="row">{m.label}</th>
+      <header className="view-head">
+        <h1 className="t-h2">
+          {proofHead.title.lead} <em>{proofHead.title.em}</em>
+        </h1>
+        <p className="t-body">{proofHead.intro}</p>
+        {!measured && shown && (
+          <Chip tone="pending" className="proof__pending">
+            {proofHead.pending}
+          </Chip>
+        )}
+        <dl className="hashline">
+          <div>
+            <dt>{proofHead.lock}</dt>
+            <dd>{latest?.lock_sha256 ?? '—'}</dd>
+          </div>
+          <div>
+            <dt>{proofHead.runs}</dt>
+            <dd>{latest?.runs_per_provider ?? '—'}</dd>
+          </div>
+        </dl>
+      </header>
+
+      {res.status === 'loading' && <Skeleton lines={6} label="Loading results" />}
+      {res.status === 'error' && !missing && <ErrorState title="The results file did not load" message={res.error.message} code={res.error.code} requestId={res.error.requestId ?? undefined} onRetry={res.reload} />}
+
+      {shown && (
+        <>
+          {!measured && <ErrorState kind="pending" title={noRun.title} message={noRun.text} className="proof__empty" />}
+
+          <section className="proof__sec" aria-labelledby="p-head">
+            <h2 className="t-h3" id="p-head">
+              {sections.headline}
+            </h2>
+            <ul className="hcards">
+              {Object.keys(headlineCards).map((k) => (
+                <HeadlineCard key={k} latest={latest} mkey={k} />
+              ))}
+            </ul>
+            <p className="proof__note">{targetsNote}</p>
+          </section>
+
+          <section className="proof__sec" aria-labelledby="p-all">
+            <h2 className="t-h3" id="p-all">
+              {sections.all}
+            </h2>
+            <div className="table-scroll" role="region" aria-label={`${sections.all} table`} tabIndex={0}>
+              <table className="forest">
+                <caption>{forestCaption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Measure</th>
                     {providersColumns.map((p) => (
-                      <td key={p.key} className="v tabular">
-                        {fmt(cell(latest, m.key, p.key))}
-                      </td>
+                      <th scope="col" key={p.key}>
+                        {p.label}
+                      </th>
                     ))}
-                    <td className="ci">
-                      <Whisker v={cell(latest, m.key, 'ollama')} />
-                    </td>
+                    <th scope="col" className="ci">
+                      Interval (Local)
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+                </thead>
+                <tbody>
+                  {measures.map((m) => (
+                    <tr key={m.key}>
+                      <th scope="row">{m.label}</th>
+                      {providersColumns.map((p) => (
+                        <td key={p.key} className="v tabular">
+                          {fmt(cell(latest, m.key, p.key), m.kind)}
+                        </td>
+                      ))}
+                      <td className="ci">
+                        <Whisker v={cell(latest, m.key, 'ollama')} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="proof__sec" aria-labelledby="p-types">
+            <h2 className="t-h3" id="p-types">
+              {sections.types}
+            </h2>
+            <p className="proof__note">{sections.typesIntro}</p>
+            <div className="table-scroll" role="region" aria-label={`${sections.types} table`} tabIndex={0}>
+              <table className="plain">
+                <thead>
+                  <tr>
+                    <th scope="col">Type</th>
+                    {typeMeasures.map((m) => (
+                      <th scope="col" key={m.key} colSpan={2}>
+                        {m.label}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr className="sub">
+                    <td />
+                    {typeMeasures.flatMap((m) => providersColumns.map((p) => <th scope="col" key={`${m.key}${p.key}`}>{p.label}</th>))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {questionTypes.map((t) => (
+                    <tr key={t.key}>
+                      <th scope="row">{t.label}</th>
+                      {typeMeasures.flatMap((m) =>
+                        providersColumns.map((p) => (
+                          <td key={`${m.key}${p.key}`} className="tabular mono">
+                            {fmt(cell(latest, typeKey(t.key, m.key), p.key), m.kind)}
+                          </td>
+                        )),
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="proof__sec" aria-labelledby="p-slice">
+            <h2 className="t-h3" id="p-slice">
+              {sections.slice}
+            </h2>
+            <p className="proof__note">{sections.sliceIntro}</p>
+            <div className="table-scroll" role="region" aria-label={`${sections.slice} table`} tabIndex={0}>
+              <table className="plain">
+                <thead>
+                  <tr>
+                    <th scope="col">Measure</th>
+                    {providersColumns.map((p) => (
+                      <th scope="col" key={p.key}>
+                        {p.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sliceMeasures.map((k) => {
+                    const m = measures.find((x) => x.key === k);
+                    return m ? (
+                      <tr key={k}>
+                        <th scope="row">{m.label}</th>
+                        {providersColumns.map((p) => (
+                          <td key={p.key} className="tabular mono">
+                            {fmt(cell(latest, sliceKey(k), p.key), m.kind)}
+                          </td>
+                        ))}
+                      </tr>
+                    ) : null;
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="proof__sec" aria-labelledby="p-run">
+            <h2 className="t-h3" id="p-run">
+              {sections.run}
+            </h2>
+            <p className="proof__note">{sections.runIntro}</p>
+            <dl className="hashline hashline--run">
+              <div>
+                <dt>run id</dt>
+                <dd>{latest?.run_id ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>exported</dt>
+                <dd>{latest?.created_at ?? '—'}</dd>
+              </div>
+            </dl>
+            <RowsTable title="Providers, models and digests" res={providers} empty={noRun.short} />
+            <RowsTable title="Repeat runs (three per provider, spread shown)" res={repro} empty={noRun.short} />
+          </section>
+        </>
+      )}
+
+      <section className="proof__sec" aria-labelledby="p-pre">
+        <h2 className="t-h3" id="p-pre">
+          {sections.prereg}
+        </h2>
+        <p className="proof__note">{sections.preregIntro}</p>
+        <ul className="proof__links">
+          {preregLinks.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} rel="noreferrer noopener">
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="proof__note">{preregNote}</p>
+      </section>
     </div>
   );
 }
