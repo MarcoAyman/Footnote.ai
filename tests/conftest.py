@@ -5,7 +5,8 @@
 - `pg` (session): a throwaway database `footnote_test_<hex>` on the running Postgres, dropped at the end.
 - `pg_settings`: Settings whose db points at that database (real Postgres credentials, fake master key).
 - Markers: tests under tests/integration/ are `integration`, under tests/live/ are `live` (auto-applied).
-  Integration tests skip when Postgres is unreachable; live tests skip unless FOOTNOTE_LIVE=1.
+  Integration tests skip when Postgres is unreachable (they fail instead when FOOTNOTE_REQUIRE_PG=1, as in CI);
+  live tests skip unless FOOTNOTE_LIVE=1.
 """
 
 from __future__ import annotations
@@ -62,9 +63,7 @@ def pytest_runtest_setup(item):
     if "live" in item.keywords and os.environ.get("FOOTNOTE_LIVE") != "1":
         pytest.skip("live provider test: set FOOTNOTE_LIVE=1")
     if "integration" in item.keywords:
-        reason = _pg_unreachable_reason()
-        if reason:
-            pytest.skip(reason)
+        _require_or_skip_pg()
 
 
 def pytest_sessionstart(session):
@@ -72,6 +71,19 @@ def pytest_sessionstart(session):
 
 
 _PG_PROBE: dict[str, str | None] = {}
+REQUIRE_PG_ENV = "FOOTNOTE_REQUIRE_PG"
+
+
+def _require_or_skip_pg() -> None:
+    """Postgres down: skip locally; fail when FOOTNOTE_REQUIRE_PG=1 (CI must never pass by skipping)."""
+    reason = _pg_unreachable_reason()
+    if not reason:
+        return
+    if os.environ.get(REQUIRE_PG_ENV) == "1":
+        pytest.fail(f"{reason} ({REQUIRE_PG_ENV}=1)", pytrace=False)
+    pytest.skip(reason)
+
+
 _REAL: dict[str, Any] = {}
 
 
@@ -202,9 +214,7 @@ class PgDatabase:
 @pytest.fixture(scope="session")
 def pg():
     """A fresh database `footnote_test_<hex>` for the whole test session, dropped at the end."""
-    reason = _pg_unreachable_reason()
-    if reason:
-        pytest.skip(reason)
+    _require_or_skip_pg()
     import psycopg
     from psycopg import sql
 
