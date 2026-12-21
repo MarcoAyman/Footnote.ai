@@ -12,7 +12,7 @@ from footnote.llm.client import LLMClient, ProviderError
 from footnote.llm.profiles import get_profile
 from footnote.types import Provider, ProviderReason
 
-KEY = "nvapi-TESTSECRET0123456789"
+KEY = "nvapi-TESTKEY-not-real"
 URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 LOCAL = "http://127.0.0.1:11434/v1/chat/completions"
 MSG = [{"role": "user", "content": "Grüße"}]

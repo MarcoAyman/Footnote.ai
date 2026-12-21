@@ -10,7 +10,7 @@ from footnote.llm import fallback, probe
 from footnote.llm.client import ProviderError
 from footnote.types import Provider, ProviderReason
 
-KEY = "nvapi-TESTSECRET0123456789"
+KEY = "nvapi-TESTKEY-not-real"
 NV = "https://integrate.api.nvidia.com/v1/chat/completions"
 OL = "http://127.0.0.1:11434"
 OK = {"model": "m", "choices": [{"message": {"content": "x"}}]}
