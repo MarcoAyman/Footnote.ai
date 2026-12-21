@@ -2,6 +2,10 @@
 
 `summary` is clear jsonb and must hold codes, counts and timings only; everything else goes in the encrypted
 `payload`. The caller passes the DEK: the session's for turns and uploads, the library key for library ingest.
+
+`session_id` is derived in the INSERT from the subject (`turns.session_id` for a turn, `documents.session_id` for
+an ingest) so the session-delete cascade (9.3) always reaches it; the caller's value is used only when the
+subject has no session (library ingest, or a subject id that is not a row).
 """
 
 from __future__ import annotations
@@ -68,23 +72,29 @@ def insert(
     if subj not in _SUBJECTS:
         raise ValueError("trace subject must be turn or ingest")
     tid = new_random_id()
+    subject_session = (
+        "(SELECT session_id FROM turns WHERE id = %(sid)s)"
+        if subj == StageSubject.TURN.value
+        else "(SELECT session_id FROM documents WHERE id = %(sid)s)"
+    )
     r = (
         conn.cursor(row_factory=dict_row)
         .execute(
             "INSERT INTO traces (id, session_id, subject, subject_id, stage, name, status, ms, summary, payload_enc) "
-            f"VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING {_COLS}",
-            (
-                tid,
-                session_id,
-                subj,
-                subject_id,
-                stage,
-                name,
-                StageStatus(status).value,
-                ms,
-                Jsonb(summary or {}),
-                seal_json(dek, "traces", "payload_enc", (tid,), payload),
-            ),
+            f"VALUES (%(id)s, COALESCE({subject_session}, %(given)s), %(subject)s, %(sid)s, %(stage)s, %(name)s, "
+            f"%(status)s, %(ms)s, %(summary)s, %(payload)s) RETURNING {_COLS}",
+            {
+                "id": tid,
+                "given": session_id,
+                "subject": subj,
+                "sid": subject_id,
+                "stage": stage,
+                "name": name,
+                "status": StageStatus(status).value,
+                "ms": ms,
+                "summary": Jsonb(summary or {}),
+                "payload": seal_json(dek, "traces", "payload_enc", (tid,), payload),
+            },
         )
         .fetchone()
     )
