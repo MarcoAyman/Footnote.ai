@@ -13,7 +13,7 @@ RUN = os.environ.get("FOOTNOTE_GATE_RUN")
 pytestmark = pytest.mark.skipif(not RUN, reason="set FOOTNOTE_GATE_RUN=<ingest run id>")
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def run_dir(settings) -> Path:
     return settings.resolve(settings.paths.runs_dir) / RUN
 
