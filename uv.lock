@@ -488,17 +488,19 @@ dependencies = [
     { name = "httpx" },
     { name = "numpy" },
     { name = "pgvector" },
+    { name = "pillow" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
+    { name = "pypdfium2" },
     { name = "python-multipart" },
     { name = "pyyaml" },
+    { name = "tokenizers" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.optional-dependencies]
 ingest = [
     { name = "docling" },
-    { name = "pypdfium2" },
     { name = "torch", version = "2.16.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.16.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
     { name = "umap-learn" },
@@ -515,16 +517,18 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cryptography" },
-    { name = "docling", marker = "extra == 'ingest'" },
+    { name = "docling", marker = "extra == 'ingest'", specifier = "==2.159.1" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
     { name = "pgvector" },
+    { name = "pillow" },
     { name = "psycopg", extras = ["binary", "pool"] },
     { name = "pydantic", specifier = ">=2" },
-    { name = "pypdfium2", marker = "extra == 'ingest'" },
+    { name = "pypdfium2" },
     { name = "python-multipart" },
     { name = "pyyaml" },
+    { name = "tokenizers" },
     { name = "torch", marker = "extra == 'ingest'", index = "https://download.pytorch.org/whl/cpu" },
     { name = "umap-learn", marker = "extra == 'ingest'" },
     { name = "uvicorn", extras = ["standard"] },

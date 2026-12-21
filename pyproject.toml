@@ -15,13 +15,18 @@ dependencies = [
     "cryptography",
     "numpy",
     "python-multipart",
+    # Core, not ingest: the text lane, page images (/pages/{n}.webp) and token counts run in CI and the API
+    # without torch (P2 spine decision).
+    "pypdfium2",
+    "pillow",
+    "tokenizers",
 ]
 
 [project.scripts]
 footnote = "footnote.cli:main"
 
 [project.optional-dependencies]
-ingest = ["docling", "pypdfium2", "umap-learn", "torch"]
+ingest = ["docling==2.159.1", "umap-learn", "torch"]
 
 [dependency-groups]
 dev = ["pytest", "ruff", "respx", "pynacl"]
