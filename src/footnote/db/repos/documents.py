@@ -25,6 +25,7 @@ from footnote.crypto.cipher import hmac_hex
 from footnote.crypto.keys import KeyManager
 from footnote.db.repos import sessions
 from footnote.db.repos._codec import seal, unseal
+from footnote.db.repos._codes import check_code, check_code_keys
 from footnote.types import DocumentScope, DocumentStatus, library_document_id, new_random_id
 
 _COLS = (
@@ -262,7 +263,8 @@ def set_status(
     stage: str | None = None,
     error_code: str | None = None,
 ) -> bool:
-    """Set status; `stage` only when given; `error_code` always (None clears it)."""
+    """Set status; `stage` only when given; `error_code` always (None clears it). CodeError if not a code."""
+    check_code(error_code, "documents.error_code")
     cur = conn.execute(
         "UPDATE documents SET status = %s, stage = COALESCE(%s, stage), error_code = %s WHERE id = %s",
         (DocumentStatus(status).value, stage, error_code, did),
@@ -299,6 +301,8 @@ def set_metadata(
     unknown = set(clear) - set(_META_CLEAR)
     if unknown:
         raise TypeError(f"unknown document fields: {sorted(unknown)}")
+    if warnings is not None:
+        check_code_keys(warnings, "documents.warnings")
     found = conn.execute("SELECT key_id FROM documents WHERE id = %s FOR UPDATE", (did,)).fetchone()
     if found is None:
         return False

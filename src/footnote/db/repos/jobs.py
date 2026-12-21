@@ -14,6 +14,7 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
+from footnote.db.repos._codes import check_code
 from footnote.types import JobState
 
 _COLS = "id, kind, document_id, state, attempts, locked_at, error_code"
@@ -74,6 +75,10 @@ def finish(conn: psycopg.Connection, job_id: int) -> bool:
 
 
 def fail(conn: psycopg.Connection, job_id: int, error_code: str) -> bool:
+    """Fail a running job with a code (CodeError for anything else, including None)."""
+    if error_code is None:
+        raise TypeError("jobs.fail needs an error code")
+    check_code(error_code, "jobs.error_code")
     cur = conn.execute(
         "UPDATE jobs SET state = 'failed', locked_at = NULL, error_code = %s WHERE id = %s AND state = 'running'",
         (error_code, job_id),

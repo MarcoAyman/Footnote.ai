@@ -1,7 +1,7 @@
 """traces: one row per stage of a turn or an ingest (plan 5, 6). AAD pk (id), id uuid4 made in Python (S4).
 
-`summary` is clear jsonb and must hold codes, counts and timings only; everything else goes in the encrypted
-`payload`. The caller passes the DEK: the session's for turns and uploads, the library key for library ingest.
+`summary` is clear jsonb and must hold codes, counts and timings only (every key a code: CodeError otherwise,
+migration 003 CHECK); everything else goes in the encrypted `payload`. The caller passes the DEK: the session's for turns and uploads, the library key for library ingest.
 
 `session_id` is derived in the INSERT from the subject (`turns.session_id` for a turn, `documents.session_id` for
 an ingest) so the session-delete cascade (9.3) always reaches it; the caller's value is used only when the
@@ -19,6 +19,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from footnote.db.repos._codec import seal_json, unseal_json
+from footnote.db.repos._codes import check_code_keys
 from footnote.types import StageStatus, StageSubject, new_random_id
 
 _COLS = "id, session_id, subject, subject_id, stage, name, status, ms, summary, payload_enc"
@@ -71,6 +72,7 @@ def insert(
     subj = StageSubject(subject).value
     if subj not in _SUBJECTS:
         raise ValueError("trace subject must be turn or ingest")
+    check_code_keys(summary or {}, "traces.summary")
     tid = new_random_id()
     subject_session = (
         "(SELECT session_id FROM turns WHERE id = %(sid)s)"

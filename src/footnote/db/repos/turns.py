@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 
 from footnote.crypto.keys import KeyManager
 from footnote.db.repos._codec import seal, seal_json, unseal, unseal_json
+from footnote.db.repos._codes import check_code
 from footnote.types import Provider, RefusalReason, TurnStatus, new_random_id
 
 _COLS = (
@@ -163,7 +164,9 @@ def finish(
     latency_ms: int | None = None,
     error_code: str | None = None,
 ) -> bool:
-    """Record the outcome. `rewrite` / `model` keep their value when None. False if missing or deleting."""
+    """Record the outcome. `rewrite` / `model` keep their value when None. False if missing or deleting.
+    CodeError when `error_code` is not a code."""
+    check_code(error_code, "turns.error_code")
     found = conn.execute(f"SELECT s.key_id {_FROM}WHERE t.id = %s FOR UPDATE OF t", (tid,)).fetchone()
     if found is None:
         return False
