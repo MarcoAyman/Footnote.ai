@@ -436,7 +436,7 @@ def _pipeline(
                 if not mem_window.fits(est, budget):
                     raise QueryFailure(ErrorCode.WINDOW_OVERFLOW, QueryCode.WINDOW_OVERFLOW)
             profile = get_profile(target.provider, settings)
-            body = LLMClient(profile, settings=settings)._body(
+            body = LLMClient(profile, settings=settings).build_body(
                 messages,
                 target.model,
                 req.thinking,

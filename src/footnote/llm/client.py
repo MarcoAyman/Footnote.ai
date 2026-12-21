@@ -122,7 +122,7 @@ class LLMClient:
         value = secret.get_secret_value() if secret is not None else None
         return value or None
 
-    def _body(
+    def build_body(
         self,
         messages: list[dict[str, Any]],
         model: str,
@@ -130,6 +130,7 @@ class LLMClient:
         response_format: dict[str, Any] | None,
         max_tokens: int | None,
     ) -> dict[str, Any]:
+        """The exact JSON body `chat` sends; callers record it (no secrets: headers are separate)."""
         p = self.settings.providers
         reserve = self.profile.max_tokens + (self.profile.thinking_reserve if thinking else 0)
         body: dict[str, Any] = {
@@ -157,7 +158,7 @@ class LLMClient:
     ) -> ChatResult:
         prof = self.profile
         model = model or prof.chat_models[0]
-        body = self._body(messages, model, thinking, response_format, max_tokens)
+        body = self.build_body(messages, model, thinking, response_format, max_tokens)
         raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if prof.provider is Provider.NVIDIA:

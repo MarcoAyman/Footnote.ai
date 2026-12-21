@@ -59,6 +59,17 @@ def test_200_records_exact_bytes_and_masks(s):
 
 
 @respx.mock
+def test_build_body_is_exactly_what_chat_sends(s):
+    rf = {"type": "json_object"}
+    route = respx.post(URL).respond(200, json=OK)
+    c = nvidia(s)
+    c.chat(MSG, model="nvidia/x", thinking=False, response_format=rf, max_tokens=99)
+    sent = json.loads(route.calls[0].request.content)
+    assert c.build_body(MSG, "nvidia/x", False, rf, 99) == sent
+    assert KEY not in json.dumps(sent)
+
+
+@respx.mock
 def test_thinking_off_sends_none_and_response_format(s):
     route = respx.post(URL).respond(200, json=OK)
     nvidia(s).chat(MSG, model="m", response_format={"type": "json_object"})
