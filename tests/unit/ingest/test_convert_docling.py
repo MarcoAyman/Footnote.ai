@@ -59,7 +59,7 @@ def test_available_and_versions_from_the_manifest(tmp_path):
     }
     (tmp_path / dl.MANIFEST).write_text(json.dumps(man), encoding="utf-8")
     if importlib.util.find_spec("docling") is not None:
-        assert dl.available(s)
+        assert dl.available(s) == dl.runtime_ok()
     v = dl.versions(s)
     assert v["docling"] == "2.159.1" and v["commit:repo--layout"] == "abc123" and "files" not in v
     assert len(v["models_sha256"]) == 64 and list(v) == sorted(v)
@@ -81,6 +81,12 @@ def test_word_boxes_align_with_element_text():
     assert [text[w.start : w.end] for w in words] == ["Die", "Miete", "wird", "zweite", "Zeile"]
     assert words[0].box[0] == 50.0 and words[1].box[0] > words[0].box[2] - 1
     assert dl._words(text, (300.0, 300.0, 400.0, 400.0), toks) == []  # cells outside the element
+
+
+def test_unloadable_runtime_counts_as_unavailable(tmp_path, monkeypatch):
+    (tmp_path / dl.MANIFEST).write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(dl, "runtime_ok", lambda: False)
+    assert not dl.available(_fake_settings(tmp_path))
 
 
 def test_convert_range_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
@@ -107,19 +113,9 @@ def test_convert_range_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
     assert os.environ["TMPDIR"] == str(tmp_path / "outside")  # restored
 
 
-def _docling_runs(settings) -> bool:
-    if not dl.available(settings):
-        return False
-    try:
-        import torchvision  # noqa: F401 - Docling's layout + TableFormer models need a loadable build
-    except Exception:  # noqa: BLE001
-        return False
-    return True
-
-
 def test_real_docling_layout_lane_writes_only_into_the_workdir(settings, tmp_path, monkeypatch):
-    if not _docling_runs(settings):
-        pytest.skip("Docling models (make docling-models) or a loadable torchvision missing")
+    if not dl.available(settings):
+        pytest.skip("Docling models (make docling-models) or a loadable torchvision/onnxruntime missing")
     canary = "CANARY-73F1"
     left = [f"Linke Spalte {i} {canary} über die Miete" for i in range(25)]
     right = [f"Rechte Spalte {i} mit weiterem Text" for i in range(25)]

@@ -18,6 +18,7 @@ that is not found gets no box (P4 falls back to the line/element box).
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import importlib.util
 import json
@@ -52,11 +53,24 @@ def _artifacts(settings) -> Path:
     return Path(settings.resolve(settings.ingest.docling_artifacts_dir))
 
 
-def available(settings) -> bool:
-    """Docling importable and the pinned models present (models.json written by `make docling-models`)."""
-    if importlib.util.find_spec("docling") is None:
+@functools.cache
+def runtime_ok() -> bool:
+    """The model runtimes load: torchvision (layout + TableFormer) and onnxruntime (RapidOCR). A torchvision wheel
+    built for another torch fails at import; then the lanes count as unavailable (layout pages are read by the text
+    lane) instead of failing every page."""
+    try:
+        import onnxruntime  # noqa: F401
+        import torchvision  # noqa: F401
+    except Exception:  # noqa: BLE001 - any import failure means the runtime is unusable
         return False
-    return (_artifacts(settings) / MANIFEST).is_file()
+    return True
+
+
+def available(settings) -> bool:
+    """Docling importable, its runtimes loadable and the pinned models present (models.json, `make docling-models`)."""
+    if importlib.util.find_spec("docling") is None or not (_artifacts(settings) / MANIFEST).is_file():
+        return False
+    return runtime_ok()
 
 
 def versions(settings) -> dict[str, str]:
