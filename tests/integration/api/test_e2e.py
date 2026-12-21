@@ -77,7 +77,7 @@ def _wait(client, tid, timeout=600):
 
 
 def test_lease_session_answers_and_refuses(lease_env):
-    s, client, keys, did = lease_env
+    _s, client, _keys, did = lease_env
     sid = client.post("/api/v1/sessions", json={"title": "t"}).json()["id"]
     assert (
         client.post(f"/api/v1/sessions/{sid}/documents/attach", json={"document_ids": [str(did)]}).status_code
