@@ -225,3 +225,106 @@ def list_for_document(
         return []
     dek = keys.dek(rows[0]["key_id"])
     return [_row(dek, r) for r in rows]
+
+
+# --- P4-A retrieval reads (anchor arm, dense arm, scope, select) ----------------------------------
+
+
+@dataclass(frozen=True)
+class AnchorRow:
+    """Clear anchor columns of one leaf (the anchor arm never decrypts)."""
+
+    document_id: uuid.UUID
+    ordinal: int
+    anchor_law: str | None
+    anchor_section: str | None
+    anchor_para: str | None
+    anchor_sentence: str | None
+    anchor_rn: str | None
+
+
+_ANCHOR_SELECT = (
+    "SELECT c.document_id, c.ordinal, c.anchor_law, c.anchor_section, c.anchor_para, c.anchor_sentence, "
+    "c.anchor_rn FROM chunks c WHERE c.level = 'leaf' AND c.document_id = ANY(%s::uuid[]) "
+)
+
+
+def leaves_by_section(
+    conn: psycopg.Connection, document_ids: Sequence[uuid.UUID], sections: Sequence[str]
+) -> list[AnchorRow]:
+    """Leaves of `document_ids` whose anchor_section is one of `sections`, in (document_id, ordinal) order."""
+    rows = conn.execute(
+        _ANCHOR_SELECT + "AND c.anchor_section = ANY(%s::text[]) ORDER BY c.document_id, c.ordinal",
+        (list(document_ids), list(sections)),
+    ).fetchall()
+    return [AnchorRow(*r) for r in rows]
+
+
+def leaves_by_rn(
+    conn: psycopg.Connection, document_ids: Sequence[uuid.UUID], rns: Sequence[str] | None
+) -> list[AnchorRow]:
+    """Leaves of `document_ids` (only those with anchor_rn in `rns` when given), in (document_id, ordinal) order."""
+    q, params = _ANCHOR_SELECT, [list(document_ids)]
+    if rns is not None:
+        q += "AND c.anchor_rn = ANY(%s::text[]) "
+        params.append(list(rns))
+    rows = conn.execute(q + "ORDER BY c.document_id, c.ordinal", params).fetchall()
+    return [AnchorRow(*r) for r in rows]
+
+
+def case_hmacs(
+    conn: psycopg.Connection, document_ids: Sequence[uuid.UUID]
+) -> list[tuple[uuid.UUID, str, str]]:
+    """(document id, key_id, case_no_hmac) of the documents in `document_ids` that carry a case number."""
+    rows = conn.execute(
+        "SELECT id, key_id, case_no_hmac FROM documents WHERE id = ANY(%s::uuid[]) AND case_no_hmac IS NOT NULL "
+        "ORDER BY id",
+        (list(document_ids),),
+    ).fetchall()
+    return [(r[0], r[1], r[2]) for r in rows]
+
+
+def cited_law_counts(conn: psycopg.Connection, document_ids: Sequence[uuid.UUID]) -> dict[str, int]:
+    """Uppercase law -> number of documents in `document_ids` with a chunk citing it (chunks.ref_laws)."""
+    rows = conn.execute(
+        "SELECT upper(l), count(DISTINCT c.document_id) FROM chunks c, unnest(c.ref_laws) AS l "
+        "WHERE c.document_id = ANY(%s::uuid[]) GROUP BY 1 ORDER BY 1",
+        (list(document_ids),),
+    ).fetchall()
+    return {r[0]: int(r[1]) for r in rows}
+
+
+def dense_top(
+    conn: psycopg.Connection, vector: str, document_ids: Sequence[uuid.UUID], limit: int
+) -> tuple[list[tuple[uuid.UUID, int, float]], int]:
+    """Exact cosine search (no ANN index exists): ([(document_id, ordinal, cosine)], leaves with an embedding).
+
+    Ordered by distance, then (document_id, ordinal), which is chunk_id order. `vector` is pgvector text.
+    """
+    rows = conn.execute(
+        "SELECT c.document_id, c.ordinal, 1 - (c.embedding <=> %(v)s::vector) AS cos, count(*) OVER () AS n "
+        "FROM chunks c WHERE c.level = 'leaf' AND c.embedding IS NOT NULL AND c.document_id = ANY(%(ids)s::uuid[]) "
+        "ORDER BY c.embedding <=> %(v)s::vector, c.document_id, c.ordinal LIMIT %(lim)s",
+        {"v": vector, "ids": list(document_ids), "lim": limit},
+    ).fetchall()
+    total = int(rows[0][3]) if rows else 0
+    return [(r[0], r[1], float(r[2])) for r in rows], total
+
+
+def get_many(
+    conn: psycopg.Connection, refs: Sequence[tuple[uuid.UUID, int]], *, keys: KeyManager
+) -> dict[tuple[uuid.UUID, int], ChunkRow]:
+    """Decrypted chunks by (document_id, ordinal); missing refs are absent from the result."""
+    if not refs:
+        return {}
+    rows = (
+        conn.cursor(row_factory=dict_row)
+        .execute(
+            _select(False) + "JOIN documents d ON d.id = c.document_id "
+            "JOIN unnest(%s::uuid[], %s::int[]) AS r(did, ord) ON r.did = c.document_id AND r.ord = c.ordinal "
+            f"WHERE {_VISIBLE} ORDER BY c.document_id, c.ordinal",
+            ([d for d, _ in refs], [o for _, o in refs]),
+        )
+        .fetchall()
+    )
+    return {(r["document_id"], r["ordinal"]): _row(keys.dek(r["key_id"]), r) for r in rows}
