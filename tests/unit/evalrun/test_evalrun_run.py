@@ -8,10 +8,12 @@ from footnote.evalrun import guard, run, scoring
 
 
 def test_with_retrieval_overrides_only_given_values(settings):
-    s = run.with_retrieval(settings, rrf_k=30, anchor=2, grade_low_min=0.4)
-    assert (s.retrieval.rrf_k, s.retrieval.weights.anchor, s.retrieval.grade_low_min) == (30, 2.0, 0.4)
+    before = settings.retrieval.rrf_k
+    other = 30 if before != 30 else 60
+    s = run.with_retrieval(settings, rrf_k=other, anchor=2, grade_low_min=0.4)
+    assert (s.retrieval.rrf_k, s.retrieval.weights.anchor, s.retrieval.grade_low_min) == (other, 2.0, 0.4)
     assert s.retrieval.weights.bm25 == settings.retrieval.weights.bm25
-    assert settings.retrieval.rrf_k == 60 or settings.retrieval.rrf_k != 30  # the original is untouched
+    assert settings.retrieval.rrf_k == before  # the original is untouched
 
 
 def test_pinned_model(settings):
