@@ -43,10 +43,12 @@ export const ProviderReason = z.enum([
   'key_invalid',
   'retired',
   'throttled',
+  'bad_request',
   'unavailable',
   'model_missing',
   'digest_mismatch',
   'partial_offload',
+  'paused',
 ]);
 export const SessionStatus = z.enum(['active', 'compacting', 'deleting']);
 export const DocumentScope = z.enum(['library', 'session']);
