@@ -125,7 +125,7 @@ def _converter(settings, *, ocr: bool):
     opts = PdfPipelineOptions(
         artifacts_path=art,
         do_ocr=ocr,
-        do_table_structure=True,
+        do_table_structure=False,  # table rows come from the page cells (`_table_rows`): fast, nothing dropped
         generate_parsed_pages=True,  # keep page cells: word boxes
         accelerator_options=AcceleratorOptions(
             device=settings.ingest.docling_device, num_threads=NUM_THREADS
@@ -203,6 +203,28 @@ def _table_text(item, doc) -> str:
     return "\n".join(rows)
 
 
+def _table_rows(bbox, cells, height: float) -> str:
+    """Table text from the page cells inside the table box: rows by vertical overlap, cells left to right, "a | b"
+    per row (5.1 F6 atomic row records). Used instead of TableFormer, which costs 10-30 s per table page on CPU and
+    drops cells it cannot place in its grid."""
+    boxes = []
+    for c in cells:
+        text = " ".join((c.text or "").split())
+        if not text:
+            continue
+        box = _tl(c.rect.to_bounding_box(), height)
+        if _inside(box, bbox):
+            boxes.append((box, text))
+    rows: list[list[tuple[tuple[float, float, float, float], str]]] = []
+    for box, text in sorted(boxes, key=lambda b: (b[0][1], b[0][0])):
+        mid = (box[1] + box[3]) / 2
+        if rows and rows[-1][0][0][1] <= mid <= max(b[3] for b, _ in rows[-1]):
+            rows[-1].append((box, text))
+        else:
+            rows.append([(box, text)])
+    return "\n".join(" | ".join(t for _, t in sorted(r, key=lambda b: b[0][0])) for r in rows)
+
+
 def _cells_by_page(res) -> dict[int, tuple[float, list]]:
     """1-based page -> (height, cells): word cells of the text layer, else text lines (OCR)."""
     out: dict[int, tuple[float, list]] = {}
@@ -218,7 +240,10 @@ def _cells_by_page(res) -> dict[int, tuple[float, list]]:
 
 
 def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, list[Element]]:
-    """Docling ConversionResult -> {page: [Element]} in Docling's reading order (pages start..end, 1-based)."""
+    """Docling ConversionResult -> {page: [Element]} in Docling's reading order (pages start..end, 1-based).
+
+    A table without a TableFormer grid takes its rows from the page cells inside its box; text items whose centre
+    lies inside such a table are then dropped (their text is already in the rows)."""
     from docling_core.types.doc import ContentLayer, TableItem
 
     doc = res.document
@@ -226,24 +251,33 @@ def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, lis
     tokens = {p: _cell_tokens(c, h) for p, (h, c) in cells.items()}
     out: dict[int, list[Element]] = {p: [] for p in range(start, end + 1)}
     layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+
+    def height_of(page: int) -> float:
+        return float(doc.pages[page].size.height) if page in doc.pages else cells.get(page, (0.0, []))[0]
+
+    items = []
+    tables: dict[int, list[tuple[float, float, float, float]]] = {}
     for item, _level in doc.iterate_items(traverse_pictures=True, included_content_layers=layers):
         label = str(getattr(item, "label", "") or "")
         if label in _SKIP or not getattr(item, "prov", None):
             continue
-        prov = item.prov[0]
-        page = int(prov.page_no)
+        page = int(item.prov[0].page_no)
         if page not in out:
             continue
+        bbox = _tl(item.prov[0].bbox, height_of(page))
         if isinstance(item, TableItem):
             text = _table_text(item, doc)
+            if not text:
+                text = _table_rows(bbox, cells.get(page, (0.0, []))[1], height_of(page))
+                tables.setdefault(page, []).append(bbox)
         else:
             text = " ".join((getattr(item, "text", "") or "").split())
-        if not text:
+        if text:
+            items.append((page, label, bbox, text, isinstance(item, TableItem)))
+    for page, label, bbox, text, is_table in items:
+        if not is_table and any(_inside(bbox, t, tol=0.0) for t in tables.get(page, [])):
             continue
-        height = float(doc.pages[page].size.height) if page in doc.pages else cells.get(page, (0.0, []))[0]
-        bbox = _tl(prov.bbox, height)
         kind = _KIND.get(label, ElementKind.TEXT)
-        words = _words(text, bbox, tokens.get(page, []))
         out[page].append(
             Element(
                 page=page,
@@ -252,7 +286,7 @@ def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, lis
                 text=text,
                 bbox=bbox,
                 lane=lane,
-                words=words,
+                words=_words(text, bbox, tokens.get(page, [])),
             )
         )
     return out

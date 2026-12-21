@@ -83,6 +83,25 @@ def test_word_boxes_align_with_element_text():
     assert dl._words(text, (300.0, 300.0, 400.0, 400.0), toks) == []  # cells outside the element
 
 
+def test_table_rows_from_cells():
+    pytest.importorskip("docling_core")
+    from docling_core.types.doc import BoundingBox, CoordOrigin
+
+    def cell(text, l, t, r, b):
+        box = BoundingBox(l=l, t=t, r=r, b=b, coord_origin=CoordOrigin.TOPLEFT)
+        return SimpleNamespace(text=text, rect=SimpleNamespace(to_bounding_box=lambda: box))
+
+    cells = [
+        cell("Wert", 200, 100, 240, 110),
+        cell("Kopf", 50, 101, 90, 111),
+        cell("12,50  €", 200, 114, 240, 124),
+        cell("Miete", 50, 114, 90, 124),
+        cell("ausserhalb", 50, 400, 90, 410),
+    ]
+    text = dl._table_rows((40.0, 95.0, 300.0, 130.0), cells, 842.0)
+    assert text == "Kopf | Wert\nMiete | 12,50 €"
+
+
 def test_unloadable_runtime_counts_as_unavailable(tmp_path, monkeypatch):
     (tmp_path / dl.MANIFEST).write_text("{}", encoding="utf-8")
     monkeypatch.setattr(dl, "runtime_ok", lambda: False)

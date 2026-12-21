@@ -1,8 +1,8 @@
 """Download the Docling models the layout + OCR lanes use (target of `make docling-models`).
 
 Pinned by the installed Docling release (docling==2.159.1 in uv.lock): it names the Hugging Face repo + revision of the
-layout and TableFormer models and the RapidOCR model files. Only those three are fetched (no VLM, picture classifier,
-code/formula or form models). Writes `models.json` (Docling version, repo revisions, sha256 of every file) next to the
+layout model and the RapidOCR model files. Only those are fetched (no TableFormer: table rows come from the page
+cells; no VLM, picture classifier, code/formula or form models). Writes `models.json` (Docling version, repo revisions, sha256 of every file) next to the
 models; `footnote.ingest.lanes.docling_lane.versions()` copies it into `ConvertDetail.docling`. The lanes then run
 offline from `ingest.docling_artifacts_dir`.
 """
@@ -20,7 +20,6 @@ import yaml  # pyyaml is a core dependency
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "models.json"
 OCR_BACKEND = "onnxruntime"  # RapidOCR backend (the torch backend ships pre-zipfile .pth checkpoints)
-TABLEFORMER_REVISION = "v2.3.0"  # TableStructureModel.download_models pins this in docling 2.159.1
 
 
 def rapidocr_lang(languages: list[str]) -> str:
@@ -55,13 +54,12 @@ def main() -> int:
     lang = rapidocr_lang(list(ingest.get("ocr_languages") or []))
 
     from docling.datamodel.pipeline_options import LayoutObjectDetectionOptions
-    from docling.models.stages.table_structure.table_structure_model import TableStructureModel
     from docling.utils.model_downloader import download_models
 
     download_models(
         out,
         with_layout=True,
-        with_tableformer=True,
+        with_tableformer=False,
         with_form_field_classifier=False,
         with_code_formula=False,
         with_picture_classifier=False,
@@ -74,7 +72,6 @@ def main() -> int:
         "docling_ibm_models": im.version("docling-ibm-models"),
         "rapidocr": im.version("rapidocr"),
         "layout": f"{spec.repo_id}@{spec.revision}",
-        "tableformer": f"{TableStructureModel._model_repo_folder}@{TABLEFORMER_REVISION}",
         "ocr": f"rapidocr {OCR_BACKEND} {lang}",
         "commits": hf_commits(out),
         "files": file_hashes(out),
