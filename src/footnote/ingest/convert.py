@@ -33,24 +33,25 @@ from footnote.ingest.triage import open_pdf
 from footnote.runs.stage import StageTimer
 from footnote.types import StageStatus
 
-STAGE_VERSION = 1  # bump when the output for the same input changes (resume fingerprint)
+STAGE_VERSION = 2  # bump when the output for the same input changes (resume fingerprint)
 DEADLINE_EVERY = 25  # text-lane pages between deadline checks
+DOCLING_RANGE_MAX = 16  # pages per Docling call: bounds memory and the time between deadline checks
 
 
-def _docling():
-    """The Docling lane module, or None when the `ingest` extra is not installed."""
+def _docling(settings):
+    """The Docling lane module, or None when the `ingest` extra or the pinned models are missing."""
     try:
         from footnote.ingest.lanes import docling_lane
     except ImportError:
         return None
-    return docling_lane if docling_lane.available() else None
+    return docling_lane if docling_lane.available(settings) else None
 
 
-def _ranges(pages: list[int]) -> list[tuple[int, int]]:
-    """Contiguous [start, end] page ranges (1-based, inclusive)."""
+def _ranges(pages: list[int], max_len: int = DOCLING_RANGE_MAX) -> list[tuple[int, int]]:
+    """Contiguous [start, end] page ranges (1-based, inclusive), at most max_len pages each."""
     out: list[tuple[int, int]] = []
     for p in sorted(pages):
-        if out and p == out[-1][1] + 1:
+        if out and p == out[-1][1] + 1 and p - out[-1][0] < max_len:
             out[-1] = (out[-1][0], p)
         else:
             out.append((p, p))
@@ -119,7 +120,7 @@ def convert(ctx: DocContext, rec: StageTimer, triage: TriageResult) -> ConvertRe
     with TMPDIR=ctx.workdir and models from ingest.docling_artifacts_dir; call ctx.check_deadline() between pages."""
     lanes = {t.page: t.lane for t in triage.pages}
     st = _State()
-    dl = _docling()
+    dl = _docling(ctx.settings)
     pdf = open_pdf(ctx.pdf)
     try:
         for p, lane in lanes.items():

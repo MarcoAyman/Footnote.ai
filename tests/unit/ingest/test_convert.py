@@ -34,7 +34,7 @@ def _ctx(settings, data: bytes, tmp_path) -> m.DocContext:
 
 
 def _run(settings, data, tmp_path, monkeypatch, docling=None):
-    monkeypatch.setattr(cv, "_docling", lambda: docling)
+    monkeypatch.setattr(cv, "_docling", lambda settings: docling)
     ctx = _ctx(settings, data, tmp_path)
     t = tr.triage(ctx, StageTimer(1, "triage"))
     rec = StageTimer(2, "convert")

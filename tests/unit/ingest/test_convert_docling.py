@@ -1,0 +1,147 @@
+"""P2-A Docling lanes: page ranges, model versions, word-box alignment, TMPDIR confinement (fake and real Docling)."""
+
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from footnote.ingest import convert as cv
+from footnote.ingest import model as m
+from footnote.ingest import triage as tr
+from footnote.ingest.lanes import docling_lane as dl
+from footnote.runs.stage import StageTimer
+
+
+def _pdfgen():
+    spec = importlib.util.spec_from_file_location(
+        "pdfgen_a", Path(__file__).parent / "fixtures" / "a" / "pdfgen.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["pdfgen_a"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+g = _pdfgen()
+
+
+def _fake_settings(art: Path) -> SimpleNamespace:
+    ingest = SimpleNamespace(docling_artifacts_dir=str(art), ocr_languages=["de", "en"], docling_device="cpu")
+    return SimpleNamespace(ingest=ingest, resolve=lambda p: Path(p))
+
+
+def _ctx(settings, data: bytes, workdir: Path) -> m.DocContext:
+    src = m.DocSource(document_id="0" * 8, scope="session", name="up.pdf", sha256="0" * 64, bytes=len(data))
+    p = workdir / "doc.pdf"
+    p.write_bytes(data)
+    return m.DocContext(source=src, pdf=data, pdf_path=p, workdir=workdir, settings=settings, job="t")
+
+
+def test_ranges_are_contiguous_and_capped():
+    assert cv._ranges(list(range(1, 41))) == [(1, 16), (17, 32), (33, 40)]
+    assert cv._ranges([7, 3, 4, 9]) == [(3, 4), (7, 7), (9, 9)]
+
+
+def test_available_and_versions_from_the_manifest(tmp_path):
+    s = _fake_settings(tmp_path)
+    if importlib.util.find_spec("docling") is not None:
+        assert not dl.available(s)  # no models.json yet
+    man = {
+        "docling": "2.159.1",
+        "layout": "repo/layout@main",
+        "commits": {"repo--layout": "abc123"},
+        "files": {"b.bin": "22", "a.bin": "11"},
+    }
+    (tmp_path / dl.MANIFEST).write_text(json.dumps(man), encoding="utf-8")
+    if importlib.util.find_spec("docling") is not None:
+        assert dl.available(s)
+    v = dl.versions(s)
+    assert v["docling"] == "2.159.1" and v["commit:repo--layout"] == "abc123" and "files" not in v
+    assert len(v["models_sha256"]) == 64 and list(v) == sorted(v)
+
+
+def test_word_boxes_align_with_element_text():
+    pytest.importorskip("docling_core")
+    from docling_core.types.doc import BoundingBox, CoordOrigin
+
+    def cell(text, l, t, r, b):
+        box = BoundingBox(l=l, t=t, r=r, b=b, coord_origin=CoordOrigin.TOPLEFT)
+        return SimpleNamespace(text=text, rect=SimpleNamespace(to_bounding_box=lambda: box))
+
+    cells = [cell("zweite Zeile", 50, 114, 110, 124), cell("Die  Miete wird", 50, 100, 125, 110)]
+    toks = dl._cell_tokens(cells, 842.0)
+    assert [t for t, _ in toks] == ["Die", "Miete", "wird", "zweite", "Zeile"]
+    text = "Die Miete wird zweite Zeile"
+    words = dl._words(text, (49.0, 99.0, 126.0, 125.0), toks)
+    assert [text[w.start : w.end] for w in words] == ["Die", "Miete", "wird", "zweite", "Zeile"]
+    assert words[0].box[0] == 50.0 and words[1].box[0] > words[0].box[2] - 1
+    assert dl._words(text, (300.0, 300.0, 400.0, 400.0), toks) == []  # cells outside the element
+
+
+def test_convert_range_points_tmpdir_at_the_workdir(tmp_path, monkeypatch):
+    pytest.importorskip("docling")
+    from docling.datamodel.base_models import ConversionStatus
+
+    seen = {}
+
+    class _Conv:
+        def convert(self, source, *, page_range, raises_on_error):
+            fd, path = tempfile.mkstemp()
+            os.close(fd)
+            seen["tmp"], seen["env"], seen["range"] = Path(path), os.environ["TMPDIR"], page_range
+            return SimpleNamespace(status=ConversionStatus.SUCCESS)
+
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "outside"))
+    monkeypatch.setattr(dl, "_converter", lambda settings, *, ocr: _Conv())
+    monkeypatch.setattr(dl, "elements_from_result", lambda res, s, e, lane: {s: []})
+    ctx = _ctx(_fake_settings(tmp_path), b"%PDF-1.7", work)
+    assert dl.convert_range(ctx, 2, 3, ocr=True) == {2: []}
+    assert seen["tmp"].parent == work and seen["env"] == str(work) and seen["range"] == (2, 3)
+    assert os.environ["TMPDIR"] == str(tmp_path / "outside")  # restored
+
+
+def _docling_runs(settings) -> bool:
+    if not dl.available(settings):
+        return False
+    try:
+        import torchvision  # noqa: F401 - Docling's layout + TableFormer models need a loadable build
+    except Exception:  # noqa: BLE001
+        return False
+    return True
+
+
+def test_real_docling_layout_lane_writes_only_into_the_workdir(settings, tmp_path, monkeypatch):
+    if not _docling_runs(settings):
+        pytest.skip("Docling models (make docling-models) or a loadable torchvision missing")
+    canary = "CANARY-73F1"
+    left = [f"Linke Spalte {i} {canary} über die Miete" for i in range(25)]
+    right = [f"Rechte Spalte {i} mit weiterem Text" for i in range(25)]
+    data = g.make_pdf([g.lines(left) + g.lines(right, x=320)])
+    outside, work = tmp_path / "outside", tmp_path / "work"
+    outside.mkdir()
+    work.mkdir()
+    monkeypatch.setenv("TMPDIR", str(outside))
+    monkeypatch.setattr(tempfile, "tempdir", str(outside))
+    ctx = _ctx(settings, data, work)
+    t = tr.triage(ctx, StageTimer(1, "triage"))
+    assert [p.lane for p in t.pages] == [m.Lane.LAYOUT]
+    rec = StageTimer(2, "convert")
+    res = cv.convert(ctx, rec, t)
+    assert [p.lane for p in res.pages] == [m.Lane.LAYOUT] and not res.pages[0].empty
+    text = "\n".join(e.text for e in res.elements)
+    assert "Linke Spalte 3" in text and "Rechte Spalte 3" in text
+    assert all(e.lane is m.Lane.LAYOUT for e in res.elements)
+    for e in res.elements:
+        assert all(e.text[w.start : w.end].strip() for w in e.words)
+    assert sum(len(e.words) for e in res.elements) > 50
+    assert res.docling["docling"] == "2.159.1" and len(res.docling["models_sha256"]) == 64
+    assert list(outside.iterdir()) == []  # nothing escaped the workdir
+    leak = json.dumps([rec.notes, rec.input, rec.output, rec.detail], default=str)
+    assert canary not in leak

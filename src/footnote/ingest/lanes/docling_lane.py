@@ -1,0 +1,238 @@
+"""Layout + OCR lanes (I2, decision P5): Docling on CPU, models offline, RapidOCR for scans. Owner: P2-A.
+
+`convert_range(ctx, start, end, ocr=...)` converts one contiguous page range and returns `{page: [Element]}`:
+
+- layout lane (`ocr=False`): Docling's layout model + TableFormer over the PDF text layer (columns, tables);
+- OCR lane (`ocr=True`): the same pipeline with full-page RapidOCR (onnxruntime, `ingest.ocr_languages[0]`).
+
+Models come from `ingest.docling_artifacts_dir` (`make docling-models`, `models.json` written there); without that
+manifest the lane reports itself unavailable and convert falls back (note `docling_unavailable`). Docling runs with
+TMPDIR/TEMP/TMP pointed at `ctx.workdir` (P15) so nothing clear lands outside the job's /dev/shm directory.
+
+Labels map to `ElementKind` (section_header/title -> HEADING, page_header/page_footer -> PAGE_HEADER/PAGE_FOOTER,
+table -> TABLE with rows "a | b" joined by "\\n", footnote, caption, list_item). Boxes are PDF points, top-left
+origin. Word boxes come from Docling's page cells (word cells of the text layer, OCR text lines on scans), each cell
+split into whitespace tokens with a proportional x split, and matched in order against the element text; a token
+that is not found gets no box (P4 falls back to the line/element box).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import re
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+
+from footnote.ingest.model import DocContext, Element, ElementKind, Lane, WordBox
+from footnote.ingest.tmp import tmpdir_env
+
+MANIFEST = "models.json"
+NUM_THREADS = 4  # fixed CPU thread count: same floats run to run (P4 determinism)
+_WS = re.compile(r"\S+")
+_CONVERTERS: dict[tuple[str, bool, str], Any] = {}
+
+_KIND = {
+    "section_header": ElementKind.HEADING,
+    "title": ElementKind.HEADING,
+    "page_header": ElementKind.PAGE_HEADER,
+    "page_footer": ElementKind.PAGE_FOOTER,
+    "table": ElementKind.TABLE,
+    "document_index": ElementKind.TABLE,
+    "footnote": ElementKind.FOOTNOTE,
+    "caption": ElementKind.CAPTION,
+    "list_item": ElementKind.LIST_ITEM,
+}
+_SKIP = {"picture", "chart", "formula_image"}  # no text of their own (text inside pictures is traversed)
+
+
+def _artifacts(settings) -> Path:
+    return Path(settings.resolve(settings.ingest.docling_artifacts_dir))
+
+
+def available(settings) -> bool:
+    """Docling importable and the pinned models present (models.json written by `make docling-models`)."""
+    if importlib.util.find_spec("docling") is None:
+        return False
+    return (_artifacts(settings) / MANIFEST).is_file()
+
+
+def versions(settings) -> dict[str, str]:
+    """Docling + model versions for ConvertDetail.docling: package versions, repo revisions, resolved HF commits and
+    one sha256 over the per-file model hashes."""
+    man = json.loads((_artifacts(settings) / MANIFEST).read_text(encoding="utf-8"))
+    out = {k: str(v) for k, v in man.items() if isinstance(v, str)}
+    for folder, commit in sorted(man.get("commits", {}).items()):
+        out[f"commit:{folder}"] = commit
+    files = json.dumps(man.get("files", {}), sort_keys=True, separators=(",", ":"))
+    out["models_sha256"] = hashlib.sha256(files.encode()).hexdigest()
+    return dict(sorted(out.items()))
+
+
+def _ocr_lang(settings) -> str:
+    langs = list(settings.ingest.ocr_languages or [])
+    return f"iso:{langs[0]}" if langs else "iso:de"
+
+
+def _converter(settings, *, ocr: bool):
+    """One cached DocumentConverter per (models dir, lane, OCR language): model loading costs seconds."""
+    art = _artifacts(settings)
+    key = (str(art), ocr, _ocr_lang(settings))
+    if key in _CONVERTERS:
+        return _CONVERTERS[key]
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+
+    opts = PdfPipelineOptions(
+        artifacts_path=art,
+        do_ocr=ocr,
+        do_table_structure=True,
+        generate_parsed_pages=True,  # keep page cells: word boxes
+        accelerator_options=AcceleratorOptions(
+            device=settings.ingest.docling_device, num_threads=NUM_THREADS
+        ),
+    )
+    if ocr:
+        opts.ocr_options = RapidOcrOptions(lang=[key[2]], backend="onnxruntime", force_full_page_ocr=True)
+    conv = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)})
+    _CONVERTERS[key] = conv
+    return conv
+
+
+def _r(v: float) -> float:
+    return round(float(v), 2)
+
+
+def _tl(bbox, height: float) -> tuple[float, float, float, float]:
+    """Docling box -> (x0, y0, x1, y1) PDF points, top-left origin."""
+    b = bbox.to_top_left_origin(height)
+    return (_r(b.l), _r(b.t), _r(b.r), _r(b.b))
+
+
+def _cell_tokens(cells, height: float) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Whitespace tokens of page cells in reading position (top, left), each with a proportional box."""
+    rows = []
+    for c in cells:
+        text = c.text or ""
+        if not text.strip():
+            continue
+        x0, y0, x1, y1 = _tl(c.rect.to_bounding_box(), height)
+        rows.append((y0, x0, text, (x0, y0, x1, y1)))
+    out: list[tuple[str, tuple[float, float, float, float]]] = []
+    for _, _, text, (x0, y0, x1, y1) in sorted(rows, key=lambda r: (r[0], r[1])):
+        n = max(len(text), 1)
+        w = (x1 - x0) / n
+        for m in _WS.finditer(text):
+            out.append((m.group(), (_r(x0 + w * m.start()), y0, _r(x0 + w * m.end()), y1)))
+    return out
+
+
+def _inside(box, outer, tol: float = 1.5) -> bool:
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return outer[0] - tol <= cx <= outer[2] + tol and outer[1] - tol <= cy <= outer[3] + tol
+
+
+def _words(text: str, bbox, tokens) -> list[WordBox]:
+    """Match cell tokens inside bbox, in order, against text; unmatched tokens get no box."""
+    words: list[WordBox] = []
+    cur = 0
+    for tok, box in tokens:
+        if not _inside(box, bbox):
+            continue
+        i = text.find(tok, cur)
+        if i < 0 or i - cur > 3 * len(tok) + 8:
+            continue
+        words.append(WordBox(start=i, end=i + len(tok), box=box))
+        cur = i + len(tok)
+    return words
+
+
+def _table_text(item, doc) -> str:
+    rows = []
+    for row in item.data.grid:
+        cells, last = [], None
+        for cell in row:
+            key = (cell.start_row_offset_idx, cell.start_col_offset_idx)
+            if key == last:
+                continue  # spanning cell repeated across the grid
+            last = key
+            cells.append(" ".join((cell.text or "").split()))
+        if any(cells):
+            rows.append(" | ".join(cells))
+    return "\n".join(rows)
+
+
+def _cells_by_page(res) -> dict[int, tuple[float, list]]:
+    """1-based page -> (height, cells): word cells of the text layer, else text lines (OCR)."""
+    out: dict[int, tuple[float, list]] = {}
+    for page in res.pages:
+        pp = page.parsed_page
+        if pp is None or page.size is None:
+            continue
+        cells = [c for c in pp.word_cells if not getattr(c, "from_ocr", False)] if pp.word_cells else []
+        if not cells:
+            cells = list(pp.textline_cells)
+        out[int(page.page_no)] = (float(page.size.height), cells)  # 1-based in docling 2.159
+    return out
+
+
+def elements_from_result(res, start: int, end: int, lane: Lane) -> dict[int, list[Element]]:
+    """Docling ConversionResult -> {page: [Element]} in Docling's reading order (pages start..end, 1-based)."""
+    from docling_core.types.doc import ContentLayer, TableItem
+
+    doc = res.document
+    cells = _cells_by_page(res)
+    tokens = {p: _cell_tokens(c, h) for p, (h, c) in cells.items()}
+    out: dict[int, list[Element]] = {p: [] for p in range(start, end + 1)}
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    for item, _level in doc.iterate_items(traverse_pictures=True, included_content_layers=layers):
+        label = str(getattr(item, "label", "") or "")
+        if label in _SKIP or not getattr(item, "prov", None):
+            continue
+        prov = item.prov[0]
+        page = int(prov.page_no)
+        if page not in out:
+            continue
+        if isinstance(item, TableItem):
+            text = _table_text(item, doc)
+        else:
+            text = " ".join((getattr(item, "text", "") or "").split())
+        if not text:
+            continue
+        height = float(doc.pages[page].size.height) if page in doc.pages else cells.get(page, (0.0, []))[0]
+        bbox = _tl(prov.bbox, height)
+        kind = _KIND.get(label, ElementKind.TEXT)
+        words = _words(text, bbox, tokens.get(page, []))
+        out[page].append(
+            Element(
+                page=page,
+                order=len(out[page]),
+                kind=kind,
+                text=text,
+                bbox=bbox,
+                lane=lane,
+                words=words,
+            )
+        )
+    return out
+
+
+def convert_range(ctx: DocContext, start: int, end: int, *, ocr: bool) -> dict[int, list[Element]]:
+    """Convert PDF pages start..end (1-based, inclusive) with Docling; raises on a failed conversion (the caller
+    falls back to the next lane and never records the message)."""
+    from docling.datamodel.base_models import ConversionStatus, DocumentStream
+
+    conv = _converter(ctx.settings, ocr=ocr)
+    with tmpdir_env(ctx.workdir):
+        res = conv.convert(
+            DocumentStream(name="doc.pdf", stream=BytesIO(ctx.pdf)),
+            page_range=(start, end),
+            raises_on_error=True,
+        )
+        if res.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
+            raise RuntimeError("docling_conversion_failed")
+        return elements_from_result(res, start, end, Lane.OCR if ocr else Lane.LAYOUT)
