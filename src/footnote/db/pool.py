@@ -33,11 +33,15 @@ def _configure(conn: psycopg.Connection) -> None:
             conn.rollback()
 
 
-def create_pool(conninfo: str, min_size: int = 1, max_size: int = 8) -> ConnectionPool:
+def create_pool(
+    conninfo: str, min_size: int = 1, max_size: int = 8, *, timeout: float = 30.0
+) -> ConnectionPool:
+    """`timeout`: how long `connection()` waits for a free or new connection before PoolTimeout."""
     return ConnectionPool(
         conninfo,
         min_size=min_size,
         max_size=max(max_size, min_size, 1),
+        timeout=timeout,
         configure=_configure,
         name="footnote",
         open=True,
@@ -52,7 +56,10 @@ def get_pool() -> ConnectionPool:
             from footnote.settings import get_settings
 
             s = get_settings()
-            _POOL = create_pool(s.db_conninfo(), s.db.pool_min, s.db.pool_max)
+            # Fail within two connect timeouts when the database is down (health, janitor, CLI).
+            _POOL = create_pool(
+                s.db_conninfo(), s.db.pool_min, s.db.pool_max, timeout=2.0 * s.db.connect_timeout_s
+            )
         return _POOL
 
 
