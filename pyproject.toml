@@ -28,7 +28,7 @@ dependencies = [
 footnote = "footnote.cli:main"
 
 [project.optional-dependencies]
-ingest = ["docling==2.159.1", "umap-learn", "torch"]
+ingest = ["docling==2.159.1", "umap-learn", "torch", "torchvision", "onnxruntime"]
 
 [dependency-groups]
 dev = ["pytest", "ruff", "respx", "pynacl"]
@@ -48,6 +48,7 @@ explicit = true
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
 
 [tool.ruff]
 line-length = 110
