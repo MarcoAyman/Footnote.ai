@@ -112,7 +112,7 @@ def test_parent_block_and_same_block_joins():
 def test_parent_over_cap_or_budget_falls_back_to_the_leaf():
     out = run(hits(5))  # parent 4 has 2000 tokens > the 900 cap
     assert [(p.level, p.chunk_id) for p in out.passages] == [("leaf", chunk_display_id(DOC, 5))]
-    header = len("[S1] Mietvertrag | § 573c BGB | page 1-2".split())
+    header = words("[S1] Mietvertrag | § 573c BGB | page 1-2")
     parent_cost = header + words(ROWS[0].text)
     out = run(hits(1), budget=parent_cost - 1)  # the parent does not fit, the leaf does
     assert [p.level for p in out.passages] == ["leaf"]
