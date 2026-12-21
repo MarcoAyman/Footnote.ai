@@ -10,7 +10,7 @@ from footnote.types import Provider
 def budget(provider: Provider, *, thinking: bool, settings: Settings | None = None) -> WindowBudget:
     """window = profile context_tokens; room = window - max_tokens - (thinking_reserve if thinking);
     context_budget: ollama 6000 (4000 with thinking), nvidia 12000; line = trigger_override_tokens if set (lowered)
-    else floor(window * trigger_share). Worked numbers: tests/memory/test_window_16k.py (8)."""
+    else ceil(window * trigger_share) (16,384 -> 11,469). Worked numbers: tests/memory/test_window_16k.py (8)."""
     raise NotImplementedError("P4-C")
 
 
