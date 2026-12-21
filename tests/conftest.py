@@ -173,13 +173,15 @@ def make_settings(tmp_path, monkeypatch):
     Writes a temp settings.yaml (repo copy deep-merged with `overrides`) and a temp .env (TEST_ENV updated
     with `env`), points FOOTNOTE_SETTINGS / FOOTNOTE_ENV_FILE at them and clears secret env vars.
     `paths.web_dist_dir` defaults to a missing temp dir, so a locally built web/dist (mounted at `/`) never
-    changes which routes tests see; pass it in `overrides` to test the static mount.
+    changes which routes tests see; `probe.ingest_lock_path` points at a missing temp file; pass it in `overrides` to test the static mount.
     """
     from footnote.settings import get_settings, reset_settings
 
     def _make(overrides: dict[str, Any] | None = None, env: dict[str, str] | None = None):
         data = yaml.safe_load(SETTINGS_YAML.read_text(encoding="utf-8"))
         data = _deep_merge(data, {"paths": {"web_dist_dir": str(tmp_path / "no-web-dist")}})
+        # Hermetic: a real runs/.ingest.lock (live ingest) must never pause probes in tests.
+        data = _deep_merge(data, {"probe": {"ingest_lock_path": str(tmp_path / "no-ingest.lock")}})
         data = _deep_merge(data, overrides or {})
         sp = tmp_path / f"settings-{uuid.uuid4().hex[:6]}.yaml"
         sp.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
