@@ -3,8 +3,6 @@
 Expected values were read from the PDFs with pdftotext on 2026-12-21 (P2 spine).
 """
 
-import pytest
-
 from footnote.ingest import model as m
 
 from .conftest import A01, LEASE, leaf
