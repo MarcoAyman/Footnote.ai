@@ -11,7 +11,9 @@ from footnote.types import StageStatus
 
 
 def test_run_dir_layout(settings, tmp_path):
-    rec = RunRecord.create("eval", settings=settings, runs_dir=tmp_path, now=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC))
+    rec = RunRecord.create(
+        "eval", settings=settings, runs_dir=tmp_path, now=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    )
     assert re.fullmatch(r"20260102-030405_eval_[0-9a-f]{8}", rec.run_id)
     assert rec.dir == tmp_path / rec.run_id
     m = json.loads((rec.dir / "manifest.json").read_text())

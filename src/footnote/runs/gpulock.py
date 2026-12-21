@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Self
 
 import httpx
 
@@ -35,7 +36,7 @@ class GpuLock:
         self.path = Path(path)
         self._fd: int | None = None
 
-    def __enter__(self) -> GpuLock:
+    def __enter__(self) -> Self:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         try:
@@ -44,7 +45,9 @@ class GpuLock:
             os.close(fd)
             raise GpuBusy("gpu lock is held") from None
         os.ftruncate(fd, 0)
-        os.write(fd, json.dumps({"pid": os.getpid(), "kind": self.kind, "started_at": utc_now_iso()}).encode())
+        os.write(
+            fd, json.dumps({"pid": os.getpid(), "kind": self.kind, "started_at": utc_now_iso()}).encode()
+        )
         self._fd = fd
         return self
 

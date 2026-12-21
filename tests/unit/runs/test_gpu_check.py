@@ -4,7 +4,7 @@ from footnote.runs.gpulock import GpuLock, gpu_check
 
 def test_busy_when_lock_held(settings, tmp_path, monkeypatch):
     s = settings
-    monkeypatch.setattr(gpulock, "_gpu_processes", lambda: [])
+    monkeypatch.setattr(gpulock, "_gpu_processes", list)
     monkeypatch.setattr(gpulock, "_ollama_loaded", lambda _s: [])
     with GpuLock("ingest", s.resolve(s.gpu.lock_path)):
         ok, reasons = gpu_check(settings=s)
@@ -21,7 +21,7 @@ def test_other_process_over_threshold(settings, monkeypatch):
 
 
 def test_foreign_ollama_model_busy(settings, monkeypatch):
-    monkeypatch.setattr(gpulock, "_gpu_processes", lambda: [])
+    monkeypatch.setattr(gpulock, "_gpu_processes", list)
     monkeypatch.setattr(gpulock, "_ollama_loaded", lambda _s: [("other:7b", 6000)])
     ok, reasons = gpu_check(settings=settings)
     assert not ok and "other:7b" in reasons[0]

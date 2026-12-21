@@ -6,12 +6,21 @@ from footnote.runs.fingerprint import ChunkPrint, config_digest, index_fingerpri
 
 
 def cp(doc="d1", n=0, **kw):
-    base = dict(
-        document_id=doc, ordinal=n, display_id=f"{doc[:8]}:{n:05d}", text_sha256="a" * 64,
-        anchors={"s": "§1", "p": None}, page_start=1, page_end=1, char_start=0, char_end=10, tokens=5,
-    )  # fmt: skip
-    base.update(kw)
-    return ChunkPrint(**base)
+    return ChunkPrint(
+        **{
+            "document_id": doc,
+            "ordinal": n,
+            "display_id": f"{doc[:8]}:{n:05d}",
+            "text_sha256": "a" * 64,
+            "anchors": {"s": "§1", "p": None},
+            "page_start": 1,
+            "page_end": 1,
+            "char_start": 0,
+            "char_end": 10,
+            "tokens": 5,
+            **kw,
+        }
+    )
 
 
 def test_order_independent():

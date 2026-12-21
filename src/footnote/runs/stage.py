@@ -7,7 +7,7 @@ import time
 import uuid
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 from footnote.runs.canonical import write_json, write_jsonl
 from footnote.types import StageEnvelope, StageRecord, StageStatus, StageSubject, stage_dir_name, utc_now_iso
@@ -28,7 +28,7 @@ class StageTimer:
         self._t0 = time.perf_counter()
         self._ms = 0
 
-    def __enter__(self) -> StageTimer:
+    def __enter__(self) -> Self:
         self._started_at = utc_now_iso()
         self._t0 = time.perf_counter()
         return self
