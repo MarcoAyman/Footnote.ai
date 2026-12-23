@@ -147,7 +147,7 @@ export const encryption = {
   ],
 };
 
-/* ---------- honest limits (plan 9.5) ---------- */
+/* ---------- honest limits ---------- */
 
 export const limits = {
   title: { lead: 'The honest limits', em: 'of that design' },

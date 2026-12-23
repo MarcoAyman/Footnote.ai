@@ -1,4 +1,4 @@
-"""notes: the per-turn memory note (plan 8); the note text is encrypted. AAD pk (turn_id); session DEK."""
+"""notes: the per-turn memory note; the note text is encrypted. AAD pk (turn_id); session DEK."""
 
 from __future__ import annotations
 

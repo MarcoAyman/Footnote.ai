@@ -1,4 +1,4 @@
-"""turns: one question/answer exchange; question, rewrite, answer, citations, reasoning are encrypted (plan 6).
+"""turns: one question/answer exchange; question, rewrite, answer, citations, reasoning are encrypted.
 
 AAD pk (id); DEK = the session's key. `create` allocates `seq` by bumping `sessions.turn_count` under the
 session row lock, so seq is 1, 2, 3 ... per session and unique (session_id, seq) holds.

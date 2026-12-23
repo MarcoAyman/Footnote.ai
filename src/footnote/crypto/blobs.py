@@ -1,6 +1,6 @@
 """Encrypted upload blobs: ``<blobs_dir>/<doc_id>.pdf.enc`` = encrypt(dek, pdf, aad("blobs", "pdf", (doc_id,))).
 
-Helper module of P1a (plan 9.1). Written atomically (tmp + rename) with mode 0600; session delete removes them.
+Written atomically (tmp + rename) with mode 0600; session delete removes them.
 """
 
 from __future__ import annotations

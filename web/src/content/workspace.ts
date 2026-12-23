@@ -110,7 +110,7 @@ export const workspaceCopy = {
   ingestHead: (name: string) => `Ingest · ${name}`,
   ingestClose: 'Back to the turn',
   ingestEmpty: 'No ingest trace recorded for this document.',
-  /** Query stages (plan 5.2), the API stage name and the glass-box tab each is read in. */
+  /** Query stages, the API stage name and the glass-box tab each is read in. */
   queryStages: [
     { code: 'Q0', stage: 'intake', name: 'Ask', tab: 'pipeline' },
     { code: 'Q1', stage: 'rewrite', name: 'Rewrite', tab: 'pipeline' },

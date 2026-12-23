@@ -11,7 +11,7 @@ export interface FootnoteRef {
   file?: string;
 }
 
-/** The screen-reader sentence for a footnote (11.4): "Footnote 1: BGB § 573c Abs. 1, page 178, verified". */
+/** The screen-reader sentence for a footnote: "Footnote 1: BGB § 573c Abs. 1, page 178, verified". */
 export function footnoteLabel(ref: FootnoteRef): string {
   return `Footnote ${ref.n}: ${ref.anchor}, page ${ref.page}, ${ref.verified ? 'verified' : 'not verified'}`;
 }

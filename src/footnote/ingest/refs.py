@@ -1,9 +1,9 @@
-"""Laws cited by a passage (`chunks.ref_laws`, P9).
+"""Laws cited by a passage (`chunks.ref_laws`).
 
 A citation is a trigger (`§`, `§§`, `Art.`, `Artikel`, `Section`, `Article`) followed by reference tokens (numbers,
 Abs./Satz/Nr./Buchst., `bis`, `und`, letters `a`/`aa`) and then a law abbreviation: `§ 573c Abs. 1 BGB`,
 `§§ 1, 2 UStG`, `Art. 6 Abs. 1 Buchst. f DSGVO`. Abbreviations are returned uppercase, sorted and unique, and the
-law the document holds is never returned. When `paths.lexicon_path` exists (P4 builds it), an abbreviation must be
+law the document holds is never returned. When `paths.lexicon_path` exists (`make lexicon` builds it), an abbreviation must be
 in the lexicon; otherwise the abbreviation pattern decides.
 """
 

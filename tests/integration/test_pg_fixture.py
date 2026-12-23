@@ -1,4 +1,4 @@
-"""Spine: the throwaway database fixture works and is isolated."""
+"""Fixture: the throwaway database fixture works and is isolated."""
 
 import psycopg
 

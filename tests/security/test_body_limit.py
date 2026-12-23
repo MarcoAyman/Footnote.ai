@@ -1,4 +1,4 @@
-"""A chunked body over api.max_upload_bytes is 413 file_too_large on every route kind (plan 4.5).
+"""A chunked body over api.max_upload_bytes is 413 file_too_large on every route kind.
 
 FastAPI turns an exception raised while it parses a JSON or form body into a 400; the guard flags the overflow in
 scope["state"] and answers 413 whatever the app tried to send afterwards.

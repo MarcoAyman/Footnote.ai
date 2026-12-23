@@ -1,4 +1,4 @@
-"""RunRecord: the run directory and its manifest (plan 10.7-10.8). Files only; the DB row is the caller's (S7)."""
+"""RunRecord: the run directory and its manifest. Files only; the DB row is the caller's."""
 
 from __future__ import annotations
 

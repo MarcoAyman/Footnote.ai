@@ -1,4 +1,4 @@
-"""Provider profiles and the model-family rule (plan 7.1, 7.4)."""
+"""Provider profiles and the model-family rule."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def pick_judge(
     available: Callable[[str], bool],
     settings: Settings | None = None,
 ) -> str | None:
-    """First judge candidate whose family differs from BOTH answerer and drafter and is available (7.4).
+    """First judge candidate whose family differs from BOTH answerer and drafter and is available.
 
     A candidate (or a role model) of unknown family cannot be shown to differ, so it never qualifies.
     """

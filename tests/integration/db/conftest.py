@@ -1,4 +1,4 @@
-"""Fixtures for the P1a database tests (all integration: they need the running Postgres).
+"""Fixtures for the database tests (all integration: they need the running Postgres).
 
 - `fresh_db`: an empty throwaway database of its own (conninfo), for migration tests.
 - `migrated` (session): the shared `pg` database with all migrations applied.

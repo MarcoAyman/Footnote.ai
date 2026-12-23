@@ -1,4 +1,4 @@
-"""Spine: deterministic ids, run ids, enums and the stage record."""
+"""Types: deterministic ids, run ids, enums and the stage record."""
 
 import uuid
 from datetime import UTC, datetime

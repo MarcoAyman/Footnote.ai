@@ -6,7 +6,7 @@ import { USE_MOCKS } from './config';
 const fmtDate = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : '—');
 
 /**
- * Says where the numbers on screen come from (11.4): a recorded snapshot (run id, date, provider), a placeholder
+ * Says where the numbers on screen come from: a recorded snapshot (run id, date, provider), a placeholder
  * snapshot (no run yet, every number "—"), or placeholder API answers from MSW. Live data shows no banner.
  */
 export function ModeBanner() {

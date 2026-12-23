@@ -1,7 +1,7 @@
-"""Shared helpers for the repos (P1a helper module): column sealing, JSON payloads, vectors as text.
+"""Shared helpers for the repos : column sealing, JSON payloads, vectors as text.
 
 Every encrypted column goes through `seal` / `unseal`, which bind the value to (table, column, pk) as the
-AAD (brief S3). Vectors cross the wire as pgvector text so the repos work on any connection, with or without
+AAD. Vectors cross the wire as pgvector text so the repos work on any connection, with or without
 the pgvector type registration.
 """
 

@@ -1,4 +1,4 @@
-"""KeyManager under concurrency: a dek() racing destroy() must never leave the destroyed DEK in the cache (9.3)."""
+"""KeyManager under concurrency: a dek() racing destroy() must never leave the destroyed DEK in the cache."""
 
 from __future__ import annotations
 

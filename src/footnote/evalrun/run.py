@@ -1,4 +1,4 @@
-"""`footnote eval run | tune | rescore | hydrate` (plan 10.3-10.8).
+"""`footnote eval run | tune | rescore | hydrate`.
 
 An eval run sends every item of a split, one at a time and statelessly, through `api.turns_runner.run_query`
 (eval mode: pinned model, no fallback, no model walk) and writes a run record under the git-ignored `runs/`:
@@ -259,7 +259,7 @@ def cli_eval_run(args: argparse.Namespace) -> int:
         print("eval run: --provider must be ollama or nvidia", file=sys.stderr)
         return 2
     if getattr(args, "slice", False):
-        print("eval run --slice: the slice index is not built yet (phase P6)", file=sys.stderr)
+        print("eval run --slice: the slice index is not built yet", file=sys.stderr)
         return 1
     retrieval_only = bool(getattr(args, "retrieval_only", False))
     try:

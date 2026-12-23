@@ -1,4 +1,4 @@
-/* Proof view (route /proof). Owned by the proof builder from P5b on. */
+/* Proof view (route /proof). */
 .proof {
   padding-bottom: clamp(3rem, 8vh, 5rem);
 }

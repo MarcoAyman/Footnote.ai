@@ -1,4 +1,4 @@
-"""Forward-only SQL migrations: ``db/migrations/NNN_name.sql``, version ``NNN`` (plan 6).
+"""Forward-only SQL migrations: ``db/migrations/NNN_name.sql``, version ``NNN``.
 
 Each file runs in its own transaction and is recorded in ``schema_migrations`` with its sha256. Re-running
 applies nothing new; an applied file whose bytes changed, or a recorded version whose file is gone, raises

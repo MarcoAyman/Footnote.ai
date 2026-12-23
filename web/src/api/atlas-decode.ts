@@ -1,5 +1,5 @@
 /**
- * atlas.bin decoder (frozen layout, plan 11.6). Little endian:
+ * atlas.bin decoder (frozen layout). Little endian:
  *   header (16 bytes): ASCII "FNAT", u16 version (= 1), u16 family_count, u32 count, u32 reserved
  *   then count x float16 x, count x float16 y (both 0..1), count x uint8 family, count x uint32 leaf index.
  * The sidecar atlas.json names the families and records the UMAP parameters and the embedding model digest.

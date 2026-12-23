@@ -1,14 +1,14 @@
 """I4 tree + page map: one source of truth (statutes, `Section n`, decisions, clauses, generic).
 
-The tree indexes the one document text that `model.assemble` builds (decision P1); every node is a
+The tree indexes the one document text that `model.assemble` builds; every node is a
 `[char_start, char_end)` slice of it, pages come from the page map. The text is read line by line (a line is an
 element, or one line of a multi-line element) and each family picks a parser (`config/chunking.yaml`):
 
 - `statute` (F1, F2): preamble (page-1 metadata block), table of contents (excluded from coverage), divisions
   (Buch/Teil/Abschnitt/Titel/Untertitel/Kapitel; English Book/Division/Title/Subtitle/Chapter; EStG `I.`/`1.`/`a)`),
   sections (`§ n Title`, `Section n` + title line, `Artikel n` + title line), Absätze / subsections `(n)`, Nr. `1.`,
-  Buchst. `a)`, Satz markers (superscript digits, decision P10), editorial blocks (`Fußnote`, `(+++ … +++)`,
-  `(weggefallen)` stubs; P11), Anlagen as their own namespace (`anlage-<n>`), EU recitals as RN nodes.
+  Buchst. `a)`, Satz markers (superscript digits), editorial blocks (`Fußnote`, `(+++ … +++)`,
+  `(weggefallen)` stubs), Anlagen as their own namespace (`anlage-<n>`), EU recitals as RN nodes.
 - `guidance` (F4): numbered Abschnitte (`15.2.`), Absätze, Satz markers, Rz./Tz./Rn. margin numbers.
 - `decision` (F3): parts (Leitsatz, Tenor, Tatbestand, Entscheidungsgründe, Gründe) and Randnummern, taken from
   margin elements or leading numbers, strictly sequential (1, 2, 3 …), placed on the body line they stand beside.
@@ -1196,7 +1196,7 @@ class _Parser:
     # -- Satz markers ------------------------------------------------------------------------------
 
     def sentences(self) -> None:
-        """Superscript Satz markers inside Absätze and blocks become SENTENCE nodes (P10)."""
+        """Superscript Satz markers inside Absätze and blocks become SENTENCE nodes."""
         text = self.doc.text
         for r in list(self.b.raw):
             if r.kind not in (NodeKind.PARA, NodeKind.BLOCK) or r.end <= r.start:

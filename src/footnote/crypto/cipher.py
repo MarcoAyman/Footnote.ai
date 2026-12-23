@@ -1,4 +1,4 @@
-"""App-level AES-256-GCM for every encrypted column and upload blob (plan 6, 9.1; brief S3).
+"""App-level AES-256-GCM for every encrypted column and upload blob.
 
 Ciphertext layout: ``version(1) | nonce(12) | ciphertext + tag(16)``. The AAD binds a value to its place:
 for each part of ``(table, column, *pk)`` a 4-byte big-endian length followed by the UTF-8 bytes, with pk

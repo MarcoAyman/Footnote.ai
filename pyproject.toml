@@ -20,7 +20,7 @@ dependencies = [
     "pypdfium2",
     "pillow",
     "tokenizers",
-    # BM25 arm: Snowball stems (German, English) for the in-RAM index (plan 9.2).
+    # BM25 arm: Snowball stems (German, English) for the in-RAM index.
     "pystemmer>=3",
 ]
 

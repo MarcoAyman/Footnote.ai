@@ -1,4 +1,4 @@
-"""Layout + OCR lanes (I2, decision P5): Docling on CPU, models offline, RapidOCR for scans.
+"""Layout + OCR lanes (I2): Docling on CPU, models offline, RapidOCR for scans.
 
 `convert_range(ctx, start, end, ocr=...)` converts one contiguous page range and returns `{page: [Element]}`:
 
@@ -7,14 +7,14 @@
 
 Models come from `ingest.docling_artifacts_dir` (`make docling-models`, `models.json` written there); without that
 manifest the lane reports itself unavailable and convert falls back (note `docling_unavailable`). Docling runs with
-TMPDIR/TEMP/TMP pointed at `ctx.workdir` (P15) so nothing clear lands outside the job's /dev/shm directory.
+TMPDIR/TEMP/TMP pointed at `ctx.workdir` so nothing clear lands outside the job's /dev/shm directory.
 
 Element text is verbatim: Docling's line joining is replaced by a plain one (see `_verbatim_lines`). Labels map to
 `ElementKind` (section_header/title -> HEADING, page_header/page_footer -> PAGE_HEADER/PAGE_FOOTER,
 table -> TABLE with rows "a | b" joined by "\\n", footnote, caption, list_item). Boxes are PDF points, top-left
 origin. Word boxes come from Docling's page cells (word cells of the text layer, OCR text lines on scans), each cell
 split into whitespace tokens with a proportional x split, and matched in order against the element text; a token
-that is not found gets no box (P4 falls back to the line/element box).
+that is not found gets no box (quote highlighting then falls back to the line/element box).
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from footnote.ingest.model import DocContext, Element, ElementKind, Lane, WordBo
 from footnote.ingest.tmp import tmpdir_env
 
 MANIFEST = "models.json"
-NUM_THREADS = 4  # fixed CPU thread count: same floats run to run (P4 determinism)
+NUM_THREADS = 4  # fixed CPU thread count: same floats run to run (determinism)
 _WS = re.compile(r"\S+")
 _CONVERTERS: dict[tuple[str, bool, str], Any] = {}  # in the child process
 _POOL: ProcessPoolExecutor | None = None  # one Docling child per document (see convert_range)
@@ -101,7 +101,7 @@ def _verbatim_lines(self, lines: list[str]) -> str:
 
     Docling's own version drops line-end hyphens by English rules ("Ein-" + "und" -> "Einund") and replaces
     typographic characters with ASCII („…“ -> "…"), so quotes would no longer be verbatim. Normalise does both jobs
-    German-aware and records every edit in its ledger (P1: one offset space).
+    German-aware and records every edit in its ledger (one offset space).
     """
     return " ".join(ln for ln in lines if ln)
 
@@ -259,7 +259,7 @@ def _gutters(boxes: list[tuple[Box4, str]], bbox: Box4) -> list[float]:
 
 def _table_pieces(bbox: Box4, cells, height: float) -> list[tuple[ElementKind, Box4, str]]:
     """Table text from the page cells inside the table box, used instead of TableFormer (10-30 s per table page on
-    CPU, and it drops cells it cannot place in its grid): rows by vertical overlap, "a | b" per row (5.1 F6).
+    CPU, and it drops cells it cannot place in its grid): rows by vertical overlap, "a | b" per row (F6).
 
     Docling's layout model sometimes calls two columns of running text a table; when every column split by a gutter
     reads as prose (median >= PROSE_WORDS words per row piece), each column becomes a TEXT element instead, so the
@@ -384,7 +384,7 @@ def convert_range(ctx: DocContext, start: int, end: int, *, ocr: bool) -> dict[i
 
     Docling runs in a spawned child process that lives for one document (`close()` ends it). Rendering pages with
     pdfium changes pdfium's process-wide font cache, and with it the glyph boxes of non-embedded fonts the text lane
-    reads later: in-process, a document's text-lane artefact would depend on which documents ran before it (P4).
+    reads later: in-process, a document's text-lane artefact would depend on which documents ran before it.
     The child is spawned inside the document's TMPDIR switch, so its start-up files land in ctx.workdir too.
     """
     global _POOL

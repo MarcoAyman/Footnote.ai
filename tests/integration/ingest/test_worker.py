@@ -14,7 +14,7 @@ PDF = b"%PDF-1.4 minimal"
 
 
 def fake_resolve(art, hook=None):
-    """Stages 1-7 return canned artefacts (the real ones are other builders'); stage 8 is the real store."""
+    """Stages 1-7 return canned artefacts (the real ones are tested on their own); stage 8 is the real store."""
     tree, meta, emb = art
 
     def make(spec):

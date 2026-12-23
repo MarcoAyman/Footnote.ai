@@ -1,4 +1,4 @@
-"""Stage 7: metrics computed by `eval/tools/metrics.py` in a separate process (plan 10.5, 10.7).
+"""Stage 7: metrics computed by `eval/tools/metrics.py` in a separate process.
 
 Nothing here computes a metric. The run hands its result rows to the frozen eval kit, which never imports
 `footnote`, so the measurement stays independent of the code it measures. Layout of `stage7-metrics/`:

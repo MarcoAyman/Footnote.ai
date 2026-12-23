@@ -1,4 +1,4 @@
-"""crypto/cipher.py: AES-256-GCM values with a version byte and a (table, column, pk) AAD (plan 6, 9.1; brief S3)."""
+"""crypto/cipher.py: AES-256-GCM values with a version byte and a (table, column, pk) AAD."""
 
 import os
 import uuid

@@ -1,4 +1,4 @@
-"""Probe against mocked Ollama + NVIDIA (7.2); the key never appears in output."""
+"""Probe against mocked Ollama + NVIDIA; the key never appears in output."""
 
 import json
 from types import SimpleNamespace

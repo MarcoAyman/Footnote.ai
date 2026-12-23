@@ -1,4 +1,4 @@
-"""Profiles and the model-family rule (7.4)."""
+"""Profiles and the model-family rule."""
 
 from footnote.llm.profiles import family_of, get_profile, pick_judge
 from footnote.settings import get_settings

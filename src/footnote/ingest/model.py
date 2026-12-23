@@ -1,6 +1,6 @@
-"""Ingestion interfaces (plan 5.1, 6, 9.4): the shapes every P2 builder reads and writes. Spine-owned.
+"""Ingestion interfaces: the shapes every ingest stage reads and writes.
 
-Conventions (frozen at P2):
+Conventions (frozen):
 - Pages are 1-based PDF page indices (`pages.page`, "PDF p. 178"). `printed_page` is the number printed on the page
   (a string: "178", "iv", "A-3"), read from the running footer/header before it is removed.
 - Boxes are PDF points with the origin at the top-left of the (rotation-normalised) page: (x0, y0, x1, y1).
@@ -29,7 +29,7 @@ PAGE_SEP = "\f"
 ELEMENT_SEP = "\n"
 TRAIL_SEP = " › "  # contextual header for embedding: "BGB › … › § 573c › Abs. 1" (I7)
 JOB_KIND_INGEST = "ingest"  # jobs.kind for session uploads
-SHM_PREFIX = "footnote-"  # /dev/shm/footnote-<job>/ (4.4)
+SHM_PREFIX = "footnote-"  # /dev/shm/footnote-<job>/
 
 
 class _M(BaseModel):
@@ -96,7 +96,7 @@ FAMILY_KIND: dict[Family, str] = {
     Family.F12: "scan",
 }
 
-# Families gated at P2: coverage gap <= 0.5% (I5); section probe >= 99% on F1 (I6).
+# Families held to the ingest gate: coverage gap <= 0.5% (I5); section probe >= 99% on F1 (I6).
 COVERAGE_GATED: frozenset[Family] = frozenset(
     {Family.F1, Family.F2, Family.F3, Family.F4, Family.F9, Family.F10}
 )
@@ -136,7 +136,7 @@ class IngestWarning(StrEnum):
 
 
 class UnsearchableReason(StrEnum):
-    """`documents.unsearchable_reason` for `ready, searchable = false` (5.1, 10.1)."""
+    """`documents.unsearchable_reason` for `ready, searchable = false`."""
 
     PII = "pii"  # B29: never chunked, embedded or sent anywhere
     HANDWRITING = "handwriting"  # C08, C20: OCR cannot read it
@@ -207,7 +207,7 @@ class ElementKind(StrEnum):
     TEXT = "text"
     HEADING = "heading"
     LIST_ITEM = "list_item"
-    TABLE = "table"  # text = rows joined by "\n", cells by " | " (atomic row records, 5.1 F6)
+    TABLE = "table"  # text = rows joined by "\n", cells by " | " (atomic row records, F6)
     CAPTION = "caption"
     FOOTNOTE = "footnote"
     PAGE_HEADER = "page_header"  # running header: removed by normalise
@@ -531,7 +531,7 @@ class StoreResult(_M):
     pages: int
     leaves: int
     parents: int
-    fingerprint: str | None  # index fingerprint (9.4) of this document; HMAC for uploads
+    fingerprint: str | None  # index fingerprint of this document; HMAC for uploads
 
 
 # --- stage detail payloads (StageRecord.detail = <Detail>.model_dump(mode="json")) ------------------

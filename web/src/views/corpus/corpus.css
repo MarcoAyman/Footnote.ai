@@ -1,4 +1,4 @@
-/* Corpus view (route /corpus). Owned by the corpus builder from P5b on. */
+/* Corpus view (route /corpus). */
 .corpus {
   padding-bottom: clamp(3rem, 8vh, 5rem);
 }

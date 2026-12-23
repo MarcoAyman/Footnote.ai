@@ -3,7 +3,7 @@
 A quote survives when, after `normalise` on both sides, it is a substring of the passage it names and it has at
 least `min_quote_words` words (or it is the whole text of a leaf of that block). Its document offsets come back
 through the normalisation map, its pages from the "\\f" page separators inside the passage text (document text =
-page texts joined by "\\f", P2 decision P1), and its highlight boxes from the word boxes in `pages.boxes_enc`.
+page texts joined by "\\f"), and its highlight boxes from the word boxes in `pages.boxes_enc`.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from footnote.retrieve.model import (
 # --- normalisation -------------------------------------------------------------------------------
 
 _DROP = frozenset(
-    "⁰¹²³⁴⁵⁶⁷⁸⁹"  # superscript Satz numbers glued to the sentence start (P2 decision P10)
+    "⁰¹²³⁴⁵⁶⁷⁸⁹"  # superscript Satz numbers glued to the sentence start
     "\u00ad"  # soft hyphen
     "\u200b\u200c\u200d\u2060\ufeff"  # zero-width characters
 )
@@ -98,7 +98,7 @@ def _nfc(chars: list[str], starts: list[int], ends: list[int]) -> tuple[str, lis
 
 
 def normalise(text: str) -> tuple[str, list[int]]:
-    """Comparison form + map back to original offsets: drop superscript digits (P2 P10) and soft hyphens, map
+    """Comparison form + map back to original offsets: drop superscript digits and soft hyphens, map
     typographic quotes/dashes/nbsp to ASCII, collapse every whitespace run (incl. \\n, \\f) to one space, NFC.
     Case-sensitive. `map[i]` = offset in `text` of normalised char i."""
     norm, starts, _ends = _normalise(text)
@@ -212,7 +212,7 @@ def quote_boxes(
     """Boxes per page from pages.boxes_enc word boxes overlapping the quote (page-local offsets), merged per line,
     as page-size fractions. No word boxes -> line/block union if available, else the whole page (`page`).
 
-    Only word boxes are persisted (P2 decision P12), so the fallback is the whole page. The precision returned is
+    Only word boxes are persisted, so the fallback is the whole page. The precision returned is
     the coarsest over the quote's pages."""
     from footnote.db.repos import documents as doc_repo
 

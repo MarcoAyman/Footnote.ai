@@ -1,4 +1,4 @@
-"""The frozen lock: split files (git-ignored until P8) must match it when present; the lock itself is well formed."""
+"""The frozen lock: split files (git-ignored until the test set is published) must match it when present; the lock itself is well formed."""
 
 import json
 from pathlib import Path

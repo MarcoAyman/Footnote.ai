@@ -1,6 +1,6 @@
 """Q2 scope + the code-level law check.
 
-The scope is the set of documents one query may search (4.5): a session's attached library documents and its uploads,
+The scope is the set of documents one query may search: a session's attached library documents and its uploads,
 or the ready library for a stateless ask, narrowed to `document_ids`. Laws are compared uppercase: `held_laws` from
 documents.law_abbr, `cited_laws` from chunks.ref_laws (ingest refs.py stores them uppercase). A law named in the query
 that is neither held nor cited by any document in scope is refused by code before any search (Q3 decision).
@@ -55,8 +55,8 @@ def _candidates(conn: Any, session_id: uuid.UUID | None, explicit: bool) -> list
 def resolve_scope(
     conn: Any, *, session_id: uuid.UUID | None, document_ids: Sequence[uuid.UUID] | None, keys: Any
 ) -> Scope:
-    """Session: its attached + uploaded documents, narrowed to `document_ids` (a non-subset -> ApiError not_found,
-    4.5). Stateless (session_id None): ready library documents, narrowed to `document_ids` (library only). Searchable
+    """Session: its attached + uploaded documents, narrowed to `document_ids` (a non-subset -> ApiError
+    not_found). Stateless (session_id None): ready library documents, narrowed to `document_ids` (library only). Searchable
     and ready documents go to `document_ids`; the rest to `unsearchable_ids` / `not_ready_ids`. `held_laws` =
     documents.law_abbr, `cited_laws` = union of chunks.ref_laws (one SQL over the GIN column), both uppercase."""
     if (

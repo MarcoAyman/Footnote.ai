@@ -1,6 +1,6 @@
 """I1 triage: per page chars, printable, word-likeness, image cover, columns, table guess, rotation, lane.
 
-Lane rules (ingest.triage_* thresholds, plan 5.1, brief 3.2), first match wins:
+Lane rules (ingest.triage_* thresholds), first match wins:
 
 - skip   : chars <= triage_skip_max_chars and no image (blank page; listed, never hidden)
 - ocr    : chars < triage_text_min_chars with image_cover >= triage_ocr_min_image_cover, or printable <

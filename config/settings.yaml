@@ -1,36 +1,36 @@
-# Footnote.ai settings: every tunable number lives here (plan 4.3, 7.1).
+# Footnote.ai settings: every tunable number lives here.
 # Loaded by src/footnote/settings.py (pydantic, unknown keys are rejected).
 # Override the file with env FOOTNOTE_SETTINGS=<path>. Secrets never live here: they come from .env / the environment.
 # Each key says why it exists and whether it is `frozen` (changing it breaks reproducibility, a pre-registered rule
-# or a security property; needs a structural-change note under plan 10.4) or `tunable` (safe to change locally).
+# or a security property; needs a structural-change entry in docs/eval.md) or `tunable` (safe to change locally).
 # Relative paths resolve against the repo root.
 
 paths:
   data_dir: data                              # root of local data; tunable
-  corpus_dir: data/corpus                     # library PDFs fetched by `make fetch-data`; manifest `path` (DE/...) is relative to it (12.2); frozen
-  blobs_dir: data/blobs                       # encrypted session uploads <doc_id>.pdf.enc (9.1); tunable
+  corpus_dir: data/corpus                     # library PDFs fetched by `make fetch-data`; manifest `path` (DE/...) is relative to it; frozen
+  blobs_dir: data/blobs                       # encrypted session uploads <doc_id>.pdf.enc; tunable
   models_dir: data/models                     # pinned offline model files (Docling revisions, tokenizer); tunable
-  manifest_path: data/manifest/corpus_de.csv  # corpus manifest with sha256 + licence (12.1); frozen
-  profile_path: data/profile/PROFILE.md       # family table (section 1): doc key -> F1-F12 for library ingest (5.1); frozen
-  runs_dir: runs                              # run records <run_id>/stageN-<name>/ (5, 10.7); tunable
-  atlas_dir: data/atlas                       # atlas.bin + atlas_index.json + umap.pkl of the last library ingest (I9, 11.5); tunable
-  migrations_dir: db/migrations               # forward-only SQL migrations (6); frozen
-  prompts_dir: config/prompts                 # answer/memory/draft/judge prompts (P4, P3); frozen once tuned
+  manifest_path: data/manifest/corpus_de.csv  # corpus manifest with sha256 + licence; frozen
+  profile_path: data/profile/PROFILE.md       # family table (section 1): doc key -> F1-F12 for library ingest; frozen
+  runs_dir: runs                              # run records <run_id>/stageN-<name>/; tunable
+  atlas_dir: data/atlas                       # atlas.bin + atlas_index.json + umap.pkl of the last library ingest (I9); tunable
+  migrations_dir: db/migrations               # forward-only SQL migrations; frozen
+  prompts_dir: config/prompts                 # answer/memory/draft/judge prompts; frozen once tuned
   lexicon_path: config/lexicon.yaml           # law abbreviation lexicon (Q2); frozen after `make lexicon`
-  chunking_path: config/chunking.yaml         # per-family chunker rules (5.1); frozen at P2 values
-  normalise_path: config/normalise.yaml       # normalisation steps + change-share limits (I3); frozen at P2 values
-  answer_schema_path: config/answer.schema.json  # schema-valid answers (Q7, D7); frozen
-  note_schema_path: config/note.schema.json   # compaction note shape (8); frozen
-  results_dir: docs/results                   # generated results JSON (10.7); frozen
-  headline_path: docs/results/headline.yaml   # headline runs chosen by rule, never by recency (10.7); frozen
-  web_data_dir: web/public/data               # snapshot files written by `make export` (11.6); frozen
-  web_dist_dir: web/dist                      # built web app served by the API (4.1); tunable
-  shm_dir: /dev/shm                           # clear temp files for uploads live only here, footnote-<job>/ (4.4); frozen
+  chunking_path: config/chunking.yaml         # per-family chunker rules; frozen
+  normalise_path: config/normalise.yaml       # normalisation steps + change-share limits (I3); frozen
+  answer_schema_path: config/answer.schema.json  # schema-valid answers (Q7); frozen
+  note_schema_path: config/note.schema.json   # compaction note shape; frozen
+  results_dir: docs/results                   # generated results JSON; frozen
+  headline_path: docs/results/headline.yaml   # headline runs chosen by rule, never by recency; frozen
+  web_data_dir: web/public/data               # snapshot files written by `make export`; frozen
+  web_dist_dir: web/dist                      # built web app served by the API; tunable
+  shm_dir: /dev/shm                           # clear temp files for uploads live only here, footnote-<job>/; frozen
   recorded_dir: web/src/api/__recorded__      # real API bodies for the web contract check, written by test_recorded_bodies.py; frozen
 
 db:
-  host: 127.0.0.1           # Postgres container publishes on loopback only (4.1); frozen
-  port: 54121               # compose port; 5432 is left free on this machine (4.1); tunable
+  host: 127.0.0.1           # Postgres container publishes on loopback only; frozen
+  port: 54121               # compose port; 5432 is left free on this machine; tunable
   database: null            # null = POSTGRES_DB from .env; tests point this at a throwaway database; tunable
   pool_min: 1               # API keeps one warm connection; tunable
   pool_max: 8               # one API process + worker threads; tunable
@@ -38,85 +38,85 @@ db:
   application_name: footnote  # visible in pg_stat_activity; tunable
 
 api:
-  host: 127.0.0.1           # uvicorn binds loopback explicitly; non-loopback is refused (4.1, 4.5); frozen
-  port: 8040                # API + built web app (4.1); frozen (part of the trusted-host list)
-  workers: 1                # one process: in-RAM caches (DEKs, BM25) live there (4.1); frozen
-  allowed_hosts:            # Host header allow-list, defeats DNS rebinding (4.5); frozen
+  host: 127.0.0.1           # uvicorn binds loopback explicitly; non-loopback is refused; frozen
+  port: 8040                # API + built web app; frozen (part of the trusted-host list)
+  workers: 1                # one process: in-RAM caches (DEKs, BM25) live there; frozen
+  allowed_hosts:            # Host header allow-list, defeats DNS rebinding; frozen
     - 127.0.0.1:8040
     - localhost:8040
-  allowed_origins:          # Origin allow-list; anything else gets 403 (4.5). 5184 = Vite dev (strictPort); frozen
+  allowed_origins:          # Origin allow-list; anything else gets 403. 5184 = Vite dev (strictPort); frozen
     - http://127.0.0.1:8040
     - http://localhost:8040
     - http://127.0.0.1:5184
     - http://localhost:5184
-  csrf_header: X-Footnote-Client  # every non-GET must carry it; cross-site pages cannot without a preflight (4.5); frozen
-  csrf_value: "1"           # required header value (4.5); frozen
-  no_store_markers:         # paths containing these get Cache-Control: no-store (4.5); frozen
+  csrf_header: X-Footnote-Client  # every non-GET must carry it; cross-site pages cannot without a preflight; frozen
+  csrf_value: "1"           # required header value; frozen
+  no_store_markers:         # paths containing these get Cache-Control: no-store; frozen
     - /pages
     - /chunks
     - /turns
     - /memory
     - /trace
-  max_upload_bytes: 52428800  # 50 MB upload cap -> 413 file_too_large (4.5); frozen
-  pdf_magic: "%PDF-"        # uploads must start with this -> else 415 (4.5); frozen
+  max_upload_bytes: 52428800  # 50 MB upload cap -> 413 file_too_large; frozen
+  pdf_magic: "%PDF-"        # uploads must start with this -> else 415; frozen
   version: 0.1.0            # reported by /health; tunable
-  turn_workers: 2           # background turn threads; turns of one session still run in seq order (11.5); tunable
+  turn_workers: 2           # background turn threads; turns of one session still run in seq order; tunable
 
 sessions:
-  default_provider: ollama  # new sessions default to Local; Cloud only by explicit choice (F4, 7.1); frozen
-  thinking_default: false   # thinking off unless the user switches it on per message (7.1); frozen
-  max_turns: 100            # turn 101 is refused before storage -> 409 turn_cap_reached (8, Q0); frozen
-  max_message_chars: 2000   # longer messages refused before storage (8, Q0); frozen
+  default_provider: ollama  # new sessions default to Local; Cloud only by explicit choice; frozen
+  thinking_default: false   # thinking off unless the user switches it on per message; frozen
+  max_turns: 100            # turn 101 is refused before storage -> 409 turn_cap_reached (Q0); frozen
+  max_message_chars: 2000   # longer messages refused before storage (Q0); frozen
 
 providers:
-  cli_provider: auto        # NVIDIA if key set and probe passes, else Ollama; library-only scope (7.1); frozen
-  fallback_product: cloud_to_local  # cloud -> local only; local never falls back to cloud (D12); frozen
-  local_concurrency: 1      # one local generation at a time (semaphore) (7.1); frozen
-  timeout_s: 180            # per HTTP attempt (7.1); tunable
-  max_attempts: 3           # retries on 429/5xx/transport, Retry-After honoured (7.1); frozen
-  request_params:           # sent on every chat call, judge included (7.1, 0.2 #5); frozen
+  cli_provider: auto        # NVIDIA if key set and probe passes, else Ollama; library-only scope; frozen
+  fallback_product: cloud_to_local  # cloud -> local only; local never falls back to cloud; frozen
+  local_concurrency: 1      # one local generation at a time (semaphore); frozen
+  timeout_s: 180            # per HTTP attempt; tunable
+  max_attempts: 3           # retries on 429/5xx/transport, Retry-After honoured; frozen
+  request_params:           # sent on every chat call, judge included; frozen
     temperature: 0
     seed: 7
     presence_penalty: 0
-  reasoning_effort_off: none  # value sent when thinking is off (7.1); frozen
+  reasoning_effort_off: none  # value sent when thinking is off; frozen
   reasoning_effort_on: high   # value sent when the user turns thinking on for a message; tunable
   ollama:
-    base_url: http://127.0.0.1:11434/v1   # OpenAI-compatible chat endpoint (4.1); frozen
-    native_url: http://127.0.0.1:11434    # /api/tags, /api/show, /api/ps, /api/embed (7.2, I7); frozen
-    chat_model: qwen3.5:9b-16k            # local answerer and note model (7.4, D13); frozen
-    chat_model_digest: "c0f0f1ed77488cf39e2f38b0d87f9e6570e774156ba1edef1258fc58f165b623"               # digest of the created tag; written after `make models` (7.2); frozen once set
-    base_model: qwen3.5:9b                # FROM line of the Modelfile (7.1); frozen
-    base_model_digest: 56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90  # pinned base (7.1); frozen
-    modelfile: config/ollama/qwen3.5-9b-16k.Modelfile  # built by `make models` (7.1); frozen
-    modelfile_params:                     # `ollama show` must report exactly these (7.1, P1b test); frozen
+    base_url: http://127.0.0.1:11434/v1   # OpenAI-compatible chat endpoint; frozen
+    native_url: http://127.0.0.1:11434    # /api/tags, /api/show, /api/ps, /api/embed (I7); frozen
+    chat_model: qwen3.5:9b-16k            # local answerer and note model; frozen
+    chat_model_digest: "c0f0f1ed77488cf39e2f38b0d87f9e6570e774156ba1edef1258fc58f165b623"               # digest of the created tag; written after `make models`; frozen once set
+    base_model: qwen3.5:9b                # FROM line of the Modelfile; frozen
+    base_model_digest: 56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90  # pinned base; frozen
+    modelfile: config/ollama/qwen3.5-9b-16k.Modelfile  # built by `make models`; frozen
+    modelfile_params:                     # `ollama show` must report exactly these (checked by the full probe); frozen
       num_ctx: 16384
       presence_penalty: 0
       temperature: 0
       top_k: 1
       repeat_penalty: 1
-    context_tokens: 16384                 # window for memory and budgets (8, D4); frozen
+    context_tokens: 16384                 # window for memory and budgets; frozen
     context_assumed: false                # measured from the Modelfile, not assumed; frozen
-    max_tokens: 2048                      # output reserve = max_tokens (0.2 #4); frozen
-    thinking_reserve: 4096                # added to max_tokens when thinking is on (7.1); frozen
+    max_tokens: 2048                      # output reserve = max_tokens; frozen
+    thinking_reserve: 4096                # added to max_tokens when thinking is on; frozen
   nvidia:
-    base_url: https://integrate.api.nvidia.com/v1  # cloud endpoint (4.1); frozen
-    api_key_env: NVIDIA_API_KEY           # env var name only; the value lives in .env (F10); frozen
-    chat_models:                          # walked in order by the probe; 404/410 -> retired (7.2); tunable
+    base_url: https://integrate.api.nvidia.com/v1  # cloud endpoint; frozen
+    api_key_env: NVIDIA_API_KEY           # env var name only; the value lives in .env; frozen
+    chat_models:                          # walked in order by the probe; 404/410 -> retired; tunable
       - nvidia/nemotron-3.5-super-vl-120b-a12b
       - qwen/qwen4-35b-a3b
       - nvidia/nemotron-3.5-lightning-30b-a3b
-    context_tokens: 131072                # window (8); frozen
-    context_assumed: true                 # not measured; the UI marks it `assumed` (7.1); frozen
-    max_tokens: 4096                      # output reserve (7.1); frozen
-    thinking_reserve: 21000               # added when thinking is on (7.1); frozen
+    context_tokens: 131072                # window; frozen
+    context_assumed: true                 # not measured; the UI marks it `assumed`; frozen
+    max_tokens: 4096                      # output reserve; frozen
+    thinking_reserve: 21000               # added when thinking is on; frozen
 
 probe:
-  interval_s: 900           # periodic light probe: Ollama tags + show only, never loads a model (7.2); tunable
-  nvidia_cache_s: 900       # NVIDIA probed lazily, result cached 15 min (7.2); tunable
-  full_probe_max_tokens: 1  # one-token chat calls in the full probe (7.2); frozen
-  ingest_lock_path: runs/.ingest.lock  # probes pause while it exists (7.2); frozen
+  interval_s: 900           # periodic light probe: Ollama tags + show only, never loads a model; tunable
+  nvidia_cache_s: 900       # NVIDIA probed lazily, result cached 15 min; tunable
+  full_probe_max_tokens: 1  # one-token chat calls in the full probe; frozen
+  ingest_lock_path: runs/.ingest.lock  # probes pause while it exists; frozen
 
-families:                   # model-name prefix -> family, for the judge/drafter rule (7.4); frozen
+families:                   # model-name prefix -> family, for the judge/drafter rule; frozen
   "qwen3.5:": qwen
   "qwen3-embedding:": qwen
   "qwen/": qwen
@@ -125,28 +125,28 @@ families:                   # model-name prefix -> family, for the judge/drafter
   "google/gemma": gemma
 
 embedding:
-  model: qwen3-embedding:0.6b   # always local (F6, D3); frozen
-  digest: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d  # pinned (7.1, 9.4); frozen
-  dims: 1024                # vector(1024) column (6); frozen
+  model: qwen3-embedding:0.6b   # always local; frozen
+  digest: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d  # pinned; frozen
+  dims: 1024                # vector(1024) column; frozen
   endpoint: /api/embed      # native Ollama endpoint (I7); frozen
-  num_ctx: 8192             # header + hard leaf max stays below this (5.1); frozen
+  num_ctx: 8192             # header + hard leaf max stays below this; frozen
   truncate: false           # never truncate silently (I7); frozen
   batch_size: 32            # ingest batch (I7); tunable
-  query_one_at_a_time: true # queries embedded alone for repeatable ranks (10.8 level 2); frozen
+  query_one_at_a_time: true # queries embedded alone for repeatable ranks (repro level 2); frozen
 
 ingest:
-  max_pages: 1500           # larger PDFs fail with a code (4.5, I1); frozen
-  doc_time_limit_s: 1800    # 30-minute per-document limit (4.5); frozen
-  docling_device: cpu       # deterministic, no Blackwell torch risk (4.2, cut C5); frozen
-  ocr_languages: [de, en]   # Docling's own OCR engine (Fable M6); frozen
-  docling_artifacts_dir: data/models/docling  # pinned Docling model files, offline (4.2); recorded in convert.json; frozen
-  ocr_engine: rapidocr      # Docling's bundled OCR engine (no system tesseract needed) (Fable M6); frozen
-  triage_skip_max_chars: 5  # page with fewer chars and no image -> lane skip (blank) (I1); frozen at P2 values
-  triage_text_min_chars: 40 # fewer extractable chars (with an image) -> lane ocr (I1); frozen at P2 values
-  triage_min_printable: 0.95  # printable-char ratio below this -> broken text layer -> ocr (I1); frozen at P2 values
-  triage_min_wordlike: 0.6  # share of word-like tokens below this -> broken text layer -> ocr (I1); frozen at P2 values
-  triage_ocr_min_image_cover: 0.5  # image covers this share of the page and text is thin -> ocr (I1); frozen at P2 values
-  probe_min_share: 0.99     # section probe below this on a statute -> warn (I6, P2 gate); frozen
+  max_pages: 1500           # larger PDFs fail with a code (I1); frozen
+  doc_time_limit_s: 1800    # 30-minute per-document limit; frozen
+  docling_device: cpu       # deterministic, no Blackwell torch risk; frozen
+  ocr_languages: [de, en]   # Docling's own OCR engine; frozen
+  docling_artifacts_dir: data/models/docling  # pinned Docling model files, offline; recorded in convert.json; frozen
+  ocr_engine: rapidocr      # Docling's bundled OCR engine (no system tesseract needed); frozen
+  triage_skip_max_chars: 5  # page with fewer chars and no image -> lane skip (blank) (I1); frozen
+  triage_text_min_chars: 40 # fewer extractable chars (with an image) -> lane ocr (I1); frozen
+  triage_min_printable: 0.95  # printable-char ratio below this -> broken text layer -> ocr (I1); frozen
+  triage_min_wordlike: 0.6  # share of word-like tokens below this -> broken text layer -> ocr (I1); frozen
+  triage_ocr_min_image_cover: 0.5  # image covers this share of the page and text is thin -> ocr (I1); frozen
+  probe_min_share: 0.99     # section probe below this on a statute -> warn (I6, ingest gate); frozen
   locator_min_share: 0.99   # leaves found by pdftotext on their reported page, below -> warn (I6); frozen
   coverage_gap_warn: 0.005  # chunk coverage gap above 0.5% -> warn (I5); frozen
   atlas_random_state: 7     # UMAP seed (I9); frozen
@@ -156,89 +156,89 @@ ingest:
   atlas_metric: cosine      # vectors are normalised (I9); frozen
 
 chunking:
-  parent_cap_tokens: 900    # parents capped and windowed around the leaf (0.2 #4, I5); frozen
-  generic_words: 300        # generic chunk size in words (5.1 F5-F11); frozen
-  generic_overlap_words: 50 # generic chunk overlap (5.1); frozen
-  leaf_split_tokens: 600    # leaves above this are split at Satz boundaries (5.1 F1); frozen at P2 values
+  parent_cap_tokens: 900    # parents capped and windowed around the leaf (I5); frozen
+  generic_words: 300        # generic chunk size in words (F5-F11); frozen
+  generic_overlap_words: 50 # generic chunk overlap; frozen
+  leaf_split_tokens: 600    # leaves above this are split at Satz boundaries (F1); frozen
   leaf_hard_max_tokens: 2000  # a leaf above this after splitting -> chunk stage failed (a bug) (I5); frozen
-  header_plus_leaf_max_tokens: 8000  # hard leaf max + contextual header stays under this (5.1 unit test); frozen
+  header_plus_leaf_max_tokens: 8000  # hard leaf max + contextual header stays under this (unit test); frozen
 
 retrieval:
-  top_k_per_arm: 50         # each arm returns its top 50 (Q3, 10.4 step 1); frozen
-  rrf_k: 30                 # RRF constant; grid {30, 60} on dev (10.4); tunable until `eval-freeze`
-  weights:                  # weighted RRF; grid anchor {1, 2} x bm25 {0.5, 1}, dense fixed (10.4); tunable until `eval-freeze`
+  top_k_per_arm: 50         # each arm returns its top 50 (Q3); frozen
+  rrf_k: 30                 # RRF constant; grid {30, 60} on dev; tunable until `eval-freeze`
+  weights:                  # weighted RRF; grid anchor {1, 2} x bm25 {0.5, 1}, dense fixed; tunable until `eval-freeze`
     anchor: 1.0
     bm25: 1.0
     dense: 1.0
-  fused_top_k: 10           # MRR@10 / nDCG@10 cut (10.5); frozen
-  grade_ok_min: 0.61        # grade signal = best dense cosine in the fused top 10; >= this (or an anchor hit) -> `ok`. P4 default, then constrained optimum on dev (10.4); tunable until `eval-freeze`
+  fused_top_k: 10           # MRR@10 / nDCG@10 cut; frozen
+  grade_ok_min: 0.61        # grade signal = best dense cosine in the fused top 10; >= this (or an anchor hit) -> `ok`. starting default, then constrained optimum on dev; tunable until `eval-freeze`
   grade_low_min: 0.61       # below this -> grade `none` -> refused by code (Q4); same rule; tunable until `eval-freeze`
-  bm25_k1: 1.2              # BM25 term saturation (9.2); frozen at P4 value
-  bm25_b: 0.75              # BM25 length normalisation (9.2); frozen at P4 value
-  stemmer_languages: [german, english]  # PyStemmer Snowball (D21); frozen
-  dense_exact: true         # exact pgvector search, no HNSW in v1 (D2); frozen
+  bm25_k1: 1.2              # BM25 term saturation; frozen
+  bm25_b: 0.75              # BM25 length normalisation; frozen
+  stemmer_languages: [german, english]  # PyStemmer Snowball; frozen
+  dense_exact: true         # exact pgvector search, no HNSW in v1; frozen
 
 answer:
   min_quote_words: 6        # a quote needs >= 6 words or the whole leaf (Q8); frozen
-  schema_repair_calls: 1    # one repair call, then failed (D7, Q7); frozen
-  max_passages: 12          # Q5 never selects more blocks than this, budget permitting; frozen at P4 value
+  schema_repair_calls: 1    # one repair call, then failed (Q7); frozen
+  max_passages: 12          # Q5 never selects more blocks than this, budget permitting; frozen
 
 memory:
-  trigger_share: 0.70       # compact at 70% of the window, on the projected next request (F7, 8); frozen
-  keep_last_answered: 2     # last 2 answered turns always kept in full (F7); frozen
-  rewrite_turns: 2          # Q1 sees the last 2 answered turns (5.2); frozen
-  context_budget_tokens:    # passages budget per request (0.2 #4, Q5); frozen
+  trigger_share: 0.70       # compact at 70% of the window, on the projected next request; frozen
+  keep_last_answered: 2     # last 2 answered turns always kept in full; frozen
+  rewrite_turns: 2          # Q1 sees the last 2 answered turns; frozen
+  context_budget_tokens:    # passages budget per request (Q5); frozen
     local: 6000
     local_thinking: 4000
     cloud: 12000
-  trigger_override_tokens: null  # test/demo-only lower line; the UI labels it whenever set (8); tunable
-  note_provider: ollama     # notes always local (D13); frozen
-  note_reply_max_words: 60  # reply_gave cap in a note (8); frozen
-  tokenizer_path: data/models/qwen3.5/tokenizer.json  # pinned offline tokenizer: estimates (8) + chunk tokens (I5); frozen
+  trigger_override_tokens: null  # test/demo-only lower line; the UI labels it whenever set; tunable
+  note_provider: ollama     # notes always local; frozen
+  note_reply_max_words: 60  # reply_gave cap in a note; frozen
+  tokenizer_path: data/models/qwen3.5/tokenizer.json  # pinned offline tokenizer: estimates + chunk tokens (I5); frozen
   tokenizer_repo: Qwen/Qwen3.5-9B  # source of tokenizer.json, fetched by `make tokenizer`; frozen
   tokenizer_revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a  # pinned commit; frozen
   tokenizer_sha256: 5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42  # checked on fetch; frozen
-  estimate_factor: 1.1      # safety factor on tokenizer estimates (8); frozen
+  estimate_factor: 1.1      # safety factor on tokenizer estimates; frozen
 
 crypto:
-  master_key_env: FOOTNOTE_MASTER_KEY  # env var holding the base64 32-byte KEK (9.1, D6); frozen
-  keystore_path: data/keystore/keys.sqlite  # wrapped DEKs, outside Postgres and its dumps (6, 9.1); frozen
-  version_byte: 1           # first byte of every ciphertext: version|nonce(12)|ct+tag (6); frozen
-  nonce_bytes: 12           # AES-GCM 96-bit nonce (9.1); frozen
-  dek_bytes: 32             # AES-256 data keys (9.1); frozen
-  hmac_info: footnote/hmac/v1  # HKDF info for the per-DEK HMAC key (6); frozen
-  library_key_id: library   # the one library DEK (9.1); frozen
-  dek_cache_size: 256       # unwrapped DEKs kept in process (evicted on delete, 9.3); tunable
+  master_key_env: FOOTNOTE_MASTER_KEY  # env var holding the base64 32-byte KEK; frozen
+  keystore_path: data/keystore/keys.sqlite  # wrapped DEKs, outside Postgres and its dumps; frozen
+  version_byte: 1           # first byte of every ciphertext: version|nonce(12)|ct+tag; frozen
+  nonce_bytes: 12           # AES-GCM 96-bit nonce; frozen
+  dek_bytes: 32             # AES-256 data keys; frozen
+  hmac_info: footnote/hmac/v1  # HKDF info for the per-DEK HMAC key; frozen
+  library_key_id: library   # the one library DEK; frozen
+  dek_cache_size: 256       # unwrapped DEKs kept in process (evicted on delete); tunable
 
 worker:
-  poll_interval_s: 1.0      # job-queue poll, FOR UPDATE SKIP LOCKED (4.1); tunable
-  stale_lock_minutes: 15    # running jobs older than this are requeued (6); frozen
-  max_attempts: 3           # then the job fails with a code (6); frozen
-  janitor_interval_s: 0     # 0 = janitor runs at worker start only (9.3 step 5); tunable
+  poll_interval_s: 1.0      # job-queue poll, FOR UPDATE SKIP LOCKED; tunable
+  stale_lock_minutes: 15    # running jobs older than this are requeued; frozen
+  max_attempts: 3           # then the job fails with a code; frozen
+  janitor_interval_s: 0     # 0 = janitor runs at worker start only; tunable
 
 runs:
-  float_dp: 6               # canonical JSON rounds floats to 6 dp (10.8 level 1); frozen
-  run_id_hex: 8             # run id suffix YYYYMMDD-HHMMSS_<kind>_<8hex> (10.8); frozen
+  float_dp: 6               # canonical JSON rounds floats to 6 dp (repro level 1); frozen
+  run_id_hex: 8             # run id suffix YYYYMMDD-HHMMSS_<kind>_<8hex>; frozen
 
 gpu:
-  lock_path: runs/.gpu.lock # long runs hold it (7.5, 15.1); frozen
-  busy_vram_mb: 2048        # `make gpu-check` refuses if another process holds more (7.5); tunable
+  lock_path: runs/.gpu.lock # long runs hold it; frozen
+  busy_vram_mb: 2048        # `make gpu-check` refuses if another process holds more; tunable
 
 eval:
-  fallback: none            # eval never falls back (7.3, D12); frozen
-  model_walk: false         # eval never walks the model list (7.3); frozen
-  concurrency: 1            # eval calls run sequentially (7.3); frozen
-  max_failed_share: 0.05    # > 5% failed items -> run invalid (7.3); frozen
+  fallback: none            # eval never falls back; frozen
+  model_walk: false         # eval never walks the model list; frozen
+  concurrency: 1            # eval calls run sequentially; frozen
+  max_failed_share: 0.05    # > 5% failed items -> run invalid; frozen
   headline_provider: nvidia # deviation 2026-12-21: NVIDIA first, local later (PREREGISTRATION 8.1)
-  cloud_answerer: nvidia/nemotron-3.5-super-vl-120b-a12b  # pinned cloud answerer (7.4); frozen
-  judge_candidates:         # first whose family differs from answerer and drafter (7.4); frozen
+  cloud_answerer: nvidia/nemotron-3.5-super-vl-120b-a12b  # pinned cloud answerer; frozen
+  judge_candidates:         # first whose family differs from answerer and drafter; frozen
     - nvidia/nemotron-3.5-super-vl-120b-a12b
     - qwen/qwen4-35b-a3b
     - gemma4:12b-it-qat-32k
-  drafter_fallback: gemma4:12b-it-qat-32k  # local third-family drafter if NVIDIA has none (7.4); frozen
-  judge_correct_min: 4      # judged correct if >= 4 of 5 (10.5); frozen
-  nvidia_stop_after: 3      # repeated 402/429 responses stop the run (7.3); tunable
-  repro_runs: 3             # runs per repro level (10.8); frozen
-  vector_tolerance: 0.0001  # max |1 - cos| between ingests (9.4, 10.8 level 3); frozen
-  bootstrap_resamples: 10000  # percentile bootstrap (10.6); frozen
-  bootstrap_seed: 20261221  # numpy PCG64 seed (10.6); frozen
+  drafter_fallback: gemma4:12b-it-qat-32k  # local third-family drafter if NVIDIA has none; frozen
+  judge_correct_min: 4      # judged correct if >= 4 of 5; frozen
+  nvidia_stop_after: 3      # repeated 402/429 responses stop the run; tunable
+  repro_runs: 3             # runs per repro level; frozen
+  vector_tolerance: 0.0001  # max |1 - cos| between ingests (repro level 3); frozen
+  bootstrap_resamples: 10000  # percentile bootstrap; frozen
+  bootstrap_seed: 20261221  # numpy PCG64 seed; frozen

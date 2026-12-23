@@ -1,4 +1,4 @@
-"""Wrapped data keys in a small SQLite file outside Postgres and its dumps (plan 6, 9.1, 9.3).
+"""Wrapped data keys in a small SQLite file outside Postgres and its dumps.
 
 Opened with ``PRAGMA journal_mode = DELETE`` (no WAL file that could keep a deleted key) and
 ``PRAGMA secure_delete = ON`` (freed pages are overwritten with zeros). The directory is 0700 and the file

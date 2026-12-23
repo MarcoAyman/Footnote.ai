@@ -1,4 +1,4 @@
-"""Fallback for product use and pins for eval (plan 7.1, 7.3, D12). Cloud falls back to local, never the reverse."""
+"""Fallback for product use and pins for eval. Cloud falls back to local, never the reverse."""
 
 from __future__ import annotations
 

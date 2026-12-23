@@ -10,7 +10,7 @@ per second, generic user agent); --offline never touches the network.
 
 On top of the public list sit a few curated entries that the federal index cannot hold (EU law, treaties and the
 federal tax guidance the corpus cites, e.g. DSGVO, AEUV, UStAE) and curated DE/EN aliases for well-known laws. They
-are general legal abbreviations, not taken from the test set (plan 10.3).
+are general legal abbreviations, not taken from the test set.
 
 Output (one line per law, sorted):
   laws:

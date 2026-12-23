@@ -1,8 +1,8 @@
 """Shared types that cross module boundaries.
 
-Holds: deterministic id helpers (plan 6, 10.8), the closed status enums stored in Postgres (6), the provider enum
-(7.1), the stage record + envelope every stage writes and the glass box reads (5), the provider status shape
-(7.2, 11.5) and the API error codes with their default HTTP status (11.5).
+Holds: deterministic id helpers, the closed status enums stored in Postgres, the provider enum,
+the stage record + envelope every stage writes and the glass box reads, the provider status shape
+and the API error codes with their default HTTP status.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def parse_chunk_display_id(display_id: str) -> tuple[str, int]:
 
 
 def make_run_id(kind: str, now: datetime | None = None, suffix: str | None = None, hex_len: int = 8) -> str:
-    """Run id `YYYYMMDD-HHMMSS_<kind>_<hex>` (10.8). Time is UTC; suffix random unless given (tests)."""
+    """Run id `YYYYMMDD-HHMMSS_<kind>_<hex>`. Time is UTC; suffix random unless given (tests)."""
     if not _KIND_RE.match(kind):
         raise ValueError("run kind must be lowercase [a-z0-9-]")
     ts = (now or datetime.now(UTC)).astimezone(UTC).strftime("%Y%m%d-%H%M%S")
@@ -76,7 +76,7 @@ def parse_run_id(run_id: str) -> tuple[str, str, str]:
 
 
 def stage_dir_name(index: int, name: str) -> str:
-    """`stageN-<name>` directory inside a run (5, 10.7)."""
+    """`stageN-<name>` directory inside a run."""
     if index < 0 or not _KIND_RE.match(name):
         raise ValueError("bad stage index or name")
     return f"stage{index}-{name}"
@@ -98,7 +98,7 @@ class Provider(StrEnum):
 
 
 class ProviderChoice(StrEnum):
-    """What a caller may ask for. `auto` exists only for the CLI over library documents (F4, 7.1)."""
+    """What a caller may ask for. `auto` exists only for the CLI over library documents."""
 
     OLLAMA = "ollama"
     NVIDIA = "nvidia"
@@ -115,7 +115,7 @@ def parse_provider_choice(value: str) -> ProviderChoice:
 
 
 class ProviderReason(StrEnum):
-    """Why a provider or model is not usable (7.2). `ok` when available."""
+    """Why a provider or model is not usable. `ok` when available."""
 
     OK = "ok"
     NO_KEY = "no_key"
@@ -126,12 +126,12 @@ class ProviderReason(StrEnum):
     UNAVAILABLE = "unavailable"
     MODEL_MISSING = "model_missing"
     DIGEST_MISMATCH = "digest_mismatch"
-    PARTIAL_OFFLOAD = "partial_offload"  # available, but a visible warning (7.2)
-    PAUSED = "paused"  # never probed, and probes pause while the ingest lock exists (7.2)
+    PARTIAL_OFFLOAD = "partial_offload"  # available, but a visible warning
+    PAUSED = "paused"  # never probed, and probes pause while the ingest lock exists
 
 
 class ProviderStatus(BaseModel):
-    """One provider's probe result: produced by llm/probe.py, served by GET /api/v1/providers (11.5)."""
+    """One provider's probe result: produced by llm/probe.py, served by GET /api/v1/providers."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -204,7 +204,7 @@ class StageRecord(BaseModel):
     """What every pipeline stage writes (ingest files, eval runs, encrypted turn traces).
 
     `input`/`output` hold counts, hashes and short previews; `notes` hold codes only; `detail` holds the
-    larger stage-specific payload whose shape is fixed per stage at P2 (ingest) and P4 (query).
+    larger stage-specific payload whose shape is fixed per stage (ingest and query).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -236,7 +236,7 @@ class StageEnvelope(BaseModel):
     stages: list[StageRecord] = Field(default_factory=list)
 
 
-# --- API error codes (11.5) ----------------------------------------------------------------------
+# --- API error codes ----------------------------------------------------------------------
 
 
 class ErrorCode(StrEnum):
@@ -276,7 +276,7 @@ ERROR_HTTP_STATUS: dict[ErrorCode, int] = {
 ERROR_ALT_STATUS: dict[ErrorCode, int] = {ErrorCode.VALIDATION_ERROR: 400, ErrorCode.FORBIDDEN: 400}
 
 
-# --- turns (5.2 Q9, 11.5) ------------------------------------------------------------------------
+# --- turns (5.2 Q9) ------------------------------------------------------------------------
 
 
 class TurnOutcome(StrEnum):

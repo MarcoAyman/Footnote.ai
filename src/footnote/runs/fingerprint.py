@@ -1,4 +1,4 @@
-"""Index and config fingerprints (plan 9.4, 10.8)."""
+"""Index and config fingerprints."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def index_fingerprint(chunks: Iterable[ChunkPrint], embedder_digest: str) -> str
 
 def upload_fingerprint(dek: bytes, chunks: Iterable[ChunkPrint], embedder_digest: str) -> str:
     """Keyed variant for private uploads: HMAC under the session DEK (a hash would leak guessable text)."""
-    from footnote.crypto.cipher import hmac_hex  # lazy: P1a owns crypto
+    from footnote.crypto.cipher import hmac_hex  # lazy: keeps crypto off this module's import path
 
     return hmac_hex(dek, canonical_bytes(_payload(chunks, embedder_digest)))
 

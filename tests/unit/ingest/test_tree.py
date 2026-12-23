@@ -114,7 +114,7 @@ def test_block_never_swallows_a_section():
 
 
 def test_estg_superscript_satz_markers_become_sentences():
-    # A04-like page built in-test (P10: normalise glues superscript Satz numbers to the sentence start)
+    # A04-like page built in-test (normalise glues superscript Satz numbers to the sentence start)
     pages = [
         [
             "§ 1 Steuerpflicht",

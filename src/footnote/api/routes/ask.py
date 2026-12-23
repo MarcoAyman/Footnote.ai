@@ -1,4 +1,4 @@
-"""Stateless ask over library documents: POST /ask and `footnote ask` (11.5, 7.1).
+"""Stateless ask over library documents: POST /ask and `footnote ask`.
 
 Provider `auto` (llm.probe.resolve_cli_provider): NVIDIA when the key is set and the probe passes, else Ollama;
 allowed only here (library scope). Synchronous, nothing stored. `cli_ask(args) -> int` (args: question, provider,

@@ -1,4 +1,4 @@
-"""runs: one row per run record (plan 6, 10.7). Written by the caller; RunRecord writes files only (S7)."""
+"""runs: one row per run record. Written by the caller; RunRecord writes files only."""
 
 from __future__ import annotations
 

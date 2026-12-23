@@ -1,6 +1,6 @@
-"""Ingestion orchestration (plan 5.1): stage order, resume, run files, upload jobs and the `ingest` CLI. Spine-owned.
+"""Ingestion orchestration: stage order, resume, run files, upload jobs and the `ingest` CLI.
 
-Stage functions live in their builders' modules (`model.STAGES[*].target`) with the signature
+Stage functions live in their own modules (`model.STAGES[*].target`) with the signature
 `fn(ctx: DocContext, rec: StageTimer, *artefacts_of_deps) -> Artefact`. They fill `rec` (status, notes, counts,
 detail) and raise `IngestFailure(code)` to fail the document; any other exception becomes `internal_error`.
 
@@ -437,7 +437,7 @@ def _finish_run(run: RunRecord, outcomes: list[DocOutcome], settings: Settings, 
 
 
 def _db_run(run: RunRecord, settings: Settings, *, finish: bool, fingerprint: str | None = None) -> None:
-    """The `runs` table row (S7: the caller writes it). Only for runs that reach the store stage."""
+    """The `runs` table row (the caller writes it). Only for runs that reach the store stage."""
     from footnote.db.pool import connection
     from footnote.db.repos import runs
     from footnote.types import Provider

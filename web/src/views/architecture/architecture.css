@@ -1,4 +1,4 @@
-/* Architecture view (route /architecture). Owned by the architecture builder from P5b on. */
+/* Architecture view (route /architecture). */
 .arch-view {
   padding-bottom: clamp(3rem, 8vh, 5rem);
 }

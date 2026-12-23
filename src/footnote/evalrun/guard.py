@@ -1,4 +1,4 @@
-"""Split files, the lock check and the test-split guard (plan 10.3, PREREGISTRATION 5).
+"""Split files, the lock check and the test-split guard (PREREGISTRATION 5).
 
 - Every run checks its split file against `eval/testset/de_v1.lock` (sha256 of the bytes) before it starts.
 - The test split runs only from a clean tree whose config digest equals the one recorded in the annotated tag
@@ -51,7 +51,7 @@ def split_file(split: str, root: Path = REPO_ROOT) -> tuple[Path, str]:
 
 def freeze_message(settings: Settings) -> str:
     """Message for `git tag -a eval-freeze`: the guard reads the digest line back."""
-    return f"Tuning complete (plan 10.4); test runs must match this config.\n\nconfig_digest: {config_digest(settings)}\n"
+    return f"Tuning complete; test runs must match this config.\n\nconfig_digest: {config_digest(settings)}\n"
 
 
 def tag_digest(tag: str = FREEZE_TAG, root: Path = REPO_ROOT) -> str | None:

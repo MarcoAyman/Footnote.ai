@@ -1,4 +1,4 @@
-"""Spine: every command parses; unbuilt targets say so and exit 1."""
+"""CLI: every command parses; unbuilt targets say so and exit 1."""
 
 import pytest
 
@@ -20,10 +20,10 @@ def test_every_command_parses():
 
 
 def test_unbuilt_target_says_not_built(capsys, monkeypatch):
-    cmd = cli.Command(("x",), "footnote.does_not_exist", "cli_x", "P9", "x")
+    cmd = cli.Command(("x",), "footnote.does_not_exist", "cli_x", "x")
     assert cli.dispatch(cmd, None) == 1
-    assert "not built yet (phase P9)" in capsys.readouterr().err
-    cmd = cli.Command(("y",), "footnote.types", "cli_missing", "P9", "y")
+    assert "not built yet" in capsys.readouterr().err
+    cmd = cli.Command(("y",), "footnote.types", "cli_missing", "y")
     assert cli.dispatch(cmd, None) == 1
 
 
@@ -31,7 +31,7 @@ def test_built_target_runs(monkeypatch):
     import footnote.types as t
 
     monkeypatch.setattr(t, "cli_fake", lambda args: 0, raising=False)
-    assert cli.dispatch(cli.Command(("z",), "footnote.types", "cli_fake", "P0", "z"), None) == 0
+    assert cli.dispatch(cli.Command(("z",), "footnote.types", "cli_fake", "z"), None) == 0
 
 
 def test_targets_are_unique():

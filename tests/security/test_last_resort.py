@@ -1,4 +1,4 @@
-"""Unhandled exceptions: nothing escapes the app, and the message reaches no response, log or stderr (4.5).
+"""Unhandled exceptions: nothing escapes the app, and the message reaches no response, log or stderr.
 
 Starlette's ServerErrorMiddleware sends the 500 and then re-raises, which makes uvicorn log the message and the
 traceback. The app therefore ends in an outermost layer that swallows the exception after logging its type name.

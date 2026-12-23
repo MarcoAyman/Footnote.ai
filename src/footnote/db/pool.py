@@ -1,4 +1,4 @@
-"""Synchronous psycopg 3 connection pool (brief S2). FastAPI routes touching the DB are plain `def`.
+"""Synchronous psycopg 3 connection pool. FastAPI routes touching the DB are plain `def`.
 
 `connection()` commits on success and rolls back on an exception. Each new connection registers the
 pgvector types when the extension exists (before `footnote db migrate` it does not; the repos never depend on

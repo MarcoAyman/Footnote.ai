@@ -1,4 +1,4 @@
-"""chunks: encrypted text + heading trail, clear anchors / pages / tokens, optional 1024-d embedding (plan 6).
+"""chunks: encrypted text + heading trail, clear anchors / pages / tokens, optional 1024-d embedding.
 
 AAD pk (document_id, ordinal); the DEK is the document's (`documents.key_id`). Display id `<doc8>:<ordinal5>`.
 Vectors cross the wire as pgvector text (see _codec). Chunks of a deleting session's documents are hidden.
@@ -157,7 +157,7 @@ def insert_many(
 def set_embeddings(
     conn: psycopg.Connection, document_id: uuid.UUID, vectors: Mapping[int, Sequence[float] | np.ndarray]
 ) -> int:
-    """Write leaf embeddings by ordinal (the P2 embed stage)."""
+    """Write leaf embeddings by ordinal (the ingest embed stage)."""
     params = [(vector_text(v), document_id, o) for o, v in vectors.items()]
     with conn.cursor() as cur:
         cur.executemany(

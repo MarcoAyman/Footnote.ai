@@ -1,4 +1,4 @@
-"""LocalGuard: pure ASGI hardening for a loopback-only API (plan 4.5). No CORS middleware exists at all.
+"""LocalGuard: pure ASGI hardening for a loopback-only API. No CORS middleware exists at all.
 
 Order of checks: Host (DNS rebinding) -> Origin -> CSRF header on state-changing methods -> body size.
 Rejections are written here as the standard envelope, with the request id the rest of the app also uses.

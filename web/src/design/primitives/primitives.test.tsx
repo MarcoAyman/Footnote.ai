@@ -89,7 +89,7 @@ describe('primitives', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('announce footnotes in full (11.4)', () => {
+  it('announce footnotes in full', () => {
     expect(footnoteLabel(cite)).toBe('Footnote 1: BGB § 573c Abs. 1, page 178, verified');
     render(<FootnoteMark cite={{ ...cite, verified: false }} />);
     expect(screen.getByRole('button', { name: /not verified/ })).toBeTruthy();

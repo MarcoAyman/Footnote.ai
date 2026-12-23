@@ -1,4 +1,4 @@
-// Bundle budget (plan 11.4): the story route may load at most 180 KB of gzipped JS.
+// Bundle budget: the story route may load at most 180 KB of gzipped JS.
 // Reads the Vite manifest, follows static imports from the entry and the story view chunk, gzips each file once.
 // `lazy` chunks also count what they load with dynamic import() (the story's GSAP and ScrollTrigger chunks), since the
 // route fetches them on first paint; the entry's own dynamic imports (the other routes) are not followed.

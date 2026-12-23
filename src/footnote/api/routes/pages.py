@@ -1,4 +1,4 @@
-"""Page image + page meta (11.5).
+"""Page image + page meta.
 
 The .webp is rendered from the PDF (library: corpus file; upload: decrypted blob in memory) with pypdfium2 at a fixed
 scale, cached in RAM only. Meta boxes: `?turn=<tid>&cite=<citation n>` returns that citation's boxes on this page.

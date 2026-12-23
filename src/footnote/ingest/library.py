@@ -54,7 +54,7 @@ def _unsearchable(row: dict[str, str]) -> UnsearchableReason | None:
 def library_docs(settings: Settings, *, index: str = "all", only: set[str] | None = None) -> list[LibraryDoc]:
     """Manifest rows in manifest order, verified against their sha256 (ok | drift | missing).
 
-    index="slice" keeps redistributable == yes only (12.3). `only` filters by manifest doc_id or file name.
+    index="slice" keeps redistributable == yes only. `only` filters by manifest doc_id or file name.
     A drifted file is ingested under the id of the bytes actually read and marked `drift`.
     """
     families = load_families(settings)

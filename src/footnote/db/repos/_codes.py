@@ -1,4 +1,4 @@
-"""Clear code columns (plan 4.5): only codes, never text, since an exception message can carry document text.
+"""Clear code columns: only codes, never text, since an exception message can carry document text.
 
 Columns: `documents.error_code`, `jobs.error_code`, `turns.error_code`, and every key (at any depth) of
 `documents.warnings` and `traces.summary`. Migration 003 holds the matching CHECK constraints. A rejected value is

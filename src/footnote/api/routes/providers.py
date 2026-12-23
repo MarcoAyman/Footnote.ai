@@ -1,4 +1,4 @@
-"""GET /providers, POST /providers/probe (7.2, 11.5).
+"""GET /providers, POST /providers/probe.
 
 GET serves the light probe (llm.probe; never loads a model); POST runs the full one-token probe.
 """

@@ -1,4 +1,4 @@
-"""Canonical JSON: the only serialiser for hashes, run files and recorded bodies (decision S6, rules 3.4).
+"""Canonical JSON: the only serialiser for hashes, run files and recorded bodies.
 
 `json.dumps(sort_keys, compact separators, ensure_ascii=False, allow_nan=False)` after normalising values:
 floats rounded to `float_dp` (-0.0 becomes 0.0), NaN/inf rejected, tuples to lists, sets rejected, dict keys must

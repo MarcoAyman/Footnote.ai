@@ -1,4 +1,4 @@
-/** MSW handlers for every API v1 route (11.5), answering PLACEHOLDER bodies marked with `X-Footnote-Placeholder: 1`. */
+/** MSW handlers for every API v1 route, answering PLACEHOLDER bodies marked with `X-Footnote-Placeholder: 1`. */
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import * as D from './data';
 

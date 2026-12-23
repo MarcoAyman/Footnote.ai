@@ -2,7 +2,7 @@
  * The source adapter: one read interface for the views, two backends.
  *
  * - `live`: the local API through the typed client (asking, uploads, deletes all work).
- * - `snapshot`: static files under `/data/` written by `make export` (plan 11.6). Read-only: every write rejects with
+ * - `snapshot`: static files under `/data/` written by `make export`. Read-only: every write rejects with
  *   `snapshot_read_only`, and the UI turns asking off. A missing file rejects with `snapshot_missing`, so a view can
  *   say "not exported yet" instead of breaking.
  *

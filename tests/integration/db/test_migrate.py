@@ -1,4 +1,4 @@
-"""db/migrate.py + migration 001: idempotent, tamper-evident, schema as plan section 6."""
+"""db/migrate.py + migration 001: idempotent, tamper-evident, the expected schema."""
 
 import shutil
 import uuid

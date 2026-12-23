@@ -1,4 +1,4 @@
-"""Pre-registered dev tuning (plan 10.4, PREREGISTRATION 6). Pure decision logic; the runs are in `run.py`.
+"""Pre-registered dev tuning (PREREGISTRATION 6). Pure decision logic; the runs are in `run.py`.
 
 1. Retrieval grid: RRF k in {30, 60} x anchor weight in {1, 2} x BM25 weight in {0.5, 1}, dense weight 1, 8 points,
    each a retrieval-only dev run. Argmax dev MRR@10 (the canonical 6-dp value metrics.py writes); ties go to the

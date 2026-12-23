@@ -1,8 +1,8 @@
-"""documents, session_documents and pages (plan 6).
+"""documents, session_documents and pages.
 
 Library documents: id = uuid5(NS_FOOTNOTE, sha256), encrypted under the library key, sha256 in clear.
 Uploads: id = uuid4, scope `session`, encrypted under the session's key, no clear sha256; `file_hmac` (and
-`case_no_hmac`) are HMACs under the document's DEK so a database holder cannot confirm a guessed file (9.4).
+`case_no_hmac`) are HMACs under the document's DEK so a database holder cannot confirm a guessed file.
 `documents.key_id` is the source of truth for which DEK decrypts a document, its pages and chunks.
 Documents of a session in `deleting` are hidden.
 """
@@ -81,7 +81,7 @@ class PageIn:
     width: float | None = None
     height: float | None = None
     boxes: list[tuple[int, int, float, float, float, float]] | None = None
-    # (start, end, x0, y0, x1, y1): page-local offsets into `text`, PDF points, top-left origin (P12)
+    # (start, end, x0, y0, x1, y1): page-local offsets into `text`, PDF points, top-left origin
 
 
 @dataclass(frozen=True)
@@ -423,7 +423,7 @@ def get_page(
     )
 
 
-# --- P2 additions: library replace, failures, uploads -----------------------------------------------
+# --- library replace, failures, uploads ------------------------------------------------------------
 
 
 def delete_library(conn: psycopg.Connection, did: uuid.UUID) -> bool:

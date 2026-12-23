@@ -14,7 +14,7 @@ data/keystore/
 data/models/
 data/atlas/
 eval/private/
-# test-set split files stay private until the P8 public-text review
+# frozen test-set split files stay local: their excerpts quote fetch-only PDFs (public copies: eval/testset/de_v1_public/)
 eval/testset/de_v1/
 
 # --- run outputs ---

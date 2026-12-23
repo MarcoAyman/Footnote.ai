@@ -1,4 +1,4 @@
-"""Live: `ollama show` reports exactly providers.ollama.modelfile_params (7.1); and the Modelfile file matches."""
+"""Live: `ollama show` reports exactly providers.ollama.modelfile_params; and the Modelfile file matches."""
 
 import re
 from pathlib import Path

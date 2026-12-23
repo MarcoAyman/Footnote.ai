@@ -29,7 +29,7 @@ export async function openView(page: Page, path: string, h1: RegExp) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** axe with the WCAG 2.2 AA rule sets; only serious and critical findings fail (11.4). */
+/** axe with the WCAG 2.2 AA rule sets; only serious and critical findings fail. */
 export async function seriousAxe(page: Page) {
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   return res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);

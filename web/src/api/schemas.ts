@@ -1,14 +1,14 @@
 /**
- * zod schemas for the local API v1 (plan 11.5) and the web snapshot files (11.6).
+ * zod schemas for the local API v1 and the web snapshot files.
  *
  * Mirrors `docs/api/contract.md` (conventions, error and stage envelopes) and `src/footnote/types.py` (enums,
  * StageRecord, StageEnvelope, ProviderStatus, ErrorCode). Unknown fields are ignored (zod strips them), so an
  * additive API change never breaks the console. Enums stay closed on purpose: a new value fails `make contract-check`
  * instead of rendering wrong.
  *
- * Shape status: FIXED = frozen by P1 (health, errors, stage envelope, enums). P4 = provisional until P4 records real
- * bodies into `src/api/__recorded__/`; then the contract check decides and these schemas follow the recording.
- * P6 = snapshot files, provisional until `make export` writes the real ones.
+ * Shape status: FIXED = frozen since the first API version (health, errors, stage envelope, enums). The other API
+ * shapes follow the real bodies recorded into `src/api/__recorded__/`: the contract check decides and these schemas
+ * follow the recording. Snapshot-file shapes follow what `make export` writes.
  */
 import * as z from 'zod/mini';
 
@@ -104,7 +104,7 @@ export const StageRecord = z.object({
   output: def(z.record(z.string(), z.unknown()), {}),
   /** Codes only, never free text. */
   notes: def(z.array(z.string()), []),
-  /** Stage-specific payload; its shape is fixed per stage at P2 (ingest) and P4 (query). */
+  /** Stage-specific payload; its shape is fixed per stage (ingest and query). */
   detail: nullish(z.record(z.string(), z.unknown())),
 });
 
@@ -114,7 +114,7 @@ export const StageEnvelope = z.object({
   stages: def(z.array(StageRecord), []),
 });
 
-// ---------- providers (ProviderStatus FIXED; list wrapper P4) ----------
+// ---------- providers (ProviderStatus FIXED; list wrapper recorded) ----------
 
 export const ProviderStatus = z.object({
   provider: Provider,
@@ -128,7 +128,7 @@ export const ProviderStatus = z.object({
   full: def(z.boolean(), false),
 });
 
-/** GET /providers, POST /providers/probe (P4, recorded): keyed by provider. */
+/** GET /providers, POST /providers/probe (recorded): keyed by provider. */
 export const ProvidersResponse = z.object({ providers: z.record(z.string(), ProviderStatus) });
 export const ProbeRequest = z.object({ full: opt(z.boolean()) });
 
@@ -144,7 +144,7 @@ export const Health = z.object({
   bm25_build_ms: nullish(intMin(0)),
 });
 
-// ---------- library (P4) ----------
+// ---------- library ----------
 
 /** The manifest's redistribution flag: `open-licence` texts may be mirrored with their licence, `no` is fetch-only. */
 export const Redistributable = z.enum(['yes', 'no', 'open-licence']);
@@ -180,7 +180,7 @@ export const LibraryDocument = z.pipe(
 
 export const Library = z.object({ documents: z.array(LibraryDocument) });
 
-// ---------- sessions (P4) ----------
+// ---------- sessions ----------
 
 export const Session = z.object({
   id: Uuid,
@@ -202,7 +202,7 @@ export const SessionCreate = z.object({
 });
 export const SessionPatch = SessionCreate;
 
-// ---------- documents (P4) ----------
+// ---------- documents ----------
 
 export const Document = z.object({
   id: Uuid,
@@ -246,7 +246,7 @@ export const QuoteBox = z.object({
 /** How exact the boxes are: word boxes, line boxes, a block, or the whole page as a fallback. */
 export const BoxPrecision = z.enum(['word', 'line', 'block', 'page']);
 
-/** GET /documents/{did}/pages/{n}/meta (P4). */
+/** GET /documents/{did}/pages/{n}/meta. */
 export const PageMeta = z.object({
   document_id: Uuid,
   page: PageNo,
@@ -257,7 +257,7 @@ export const PageMeta = z.object({
   box_precision: BoxPrecision,
 });
 
-/** GET /chunks/{doc8}:{ordinal} (P4): one chunk as stored, decrypted for display. */
+/** GET /chunks/{doc8}:{ordinal}: one chunk as stored, decrypted for display. */
 export const Chunk = z.object({
   id: ChunkId,
   document_id: Uuid,
@@ -276,7 +276,7 @@ export const Chunk = z.object({
   flags: def(z.array(z.string()), []),
 });
 
-// ---------- turns (P4) ----------
+// ---------- turns ----------
 
 export const Citation = z.object({
   n: intMin(1),
@@ -347,7 +347,7 @@ export const TurnAccepted = z.object({
   status: TurnStatus,
 });
 
-// ---------- memory (P4) ----------
+// ---------- memory ----------
 
 export const MemoryNote = z.object({
   turn_seq: intMin(1),
@@ -376,7 +376,7 @@ export const Memory = z.object({
   compacting: z.boolean(),
 });
 
-// ---------- stateless ask (P4) ----------
+// ---------- stateless ask ----------
 
 export const AskRequest = z.object({
   question: z.string().check(z.trim(), z.minLength(1)),
@@ -388,7 +388,7 @@ export const AskResponse = z.extend(z.omit(Turn, { id: true, session_id: true, s
   id: nullish(Uuid),
 });
 
-// ---------- snapshot files (P6, plan 11.6) ----------
+// ---------- snapshot files ----------
 
 /** Every snapshot file says whether it is a placeholder; a placeholder never carries a number. */
 const SnapshotMeta = z.object({

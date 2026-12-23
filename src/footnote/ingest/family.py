@@ -120,7 +120,7 @@ def _rules(path: str, mtime: float) -> dict[str, Any]:
 
 
 def chunking_rules(settings: Settings | None = None) -> dict[str, Any]:
-    """`config/chunking.yaml` (`paths.chunking_path`): per-family tree + chunker rules, frozen at P2 values."""
+    """`config/chunking.yaml` (`paths.chunking_path`): per-family tree + chunker rules, frozen."""
     s = settings or get_settings()
     path = s.resolve(s.paths.chunking_path)
     if not path.is_file():

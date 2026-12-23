@@ -1,4 +1,4 @@
-"""db/session_delete.py (plan 9.3): after delete nothing of the session is left anywhere."""
+"""db/session_delete.py: after delete nothing of the session is left anywhere."""
 
 from footnote.db import session_delete
 from footnote.db.repos import documents, jobs, sessions

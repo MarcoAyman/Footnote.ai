@@ -1,7 +1,7 @@
-"""Session delete in the plan 9.3 order (S9: runs synchronously in the DELETE request; the janitor reuses it).
+"""Session delete, in this order (runs synchronously in the DELETE request; the janitor reuses it).
 
 1. ``status = deleting`` and commit: the session is hidden at once and new requests get 409.
-2. Call every registered evictor ``fn(session_id, key_id)`` (BM25 postings, page renders: P4), evict the
+2. Call every registered evictor ``fn(session_id, key_id)`` (BM25 postings, page renders), evict the
    unwrapped DEK, cancel the session's queued and running jobs.
 3. Destroy the wrapped key in the keystore (crypto-shredding; secure_delete zeroes the freed page).
 4. Remove the upload blobs, cascade-delete the rows, then VACUUM the affected tables.

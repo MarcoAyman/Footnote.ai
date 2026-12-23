@@ -3,7 +3,7 @@ import { Button } from './Button';
 import { cx } from './cx';
 
 export interface ErrorStateProps {
-  /** `error` (seal, announced), `empty` (nothing here yet), `pending` (waits for a later phase or export). */
+  /** `error` (seal, announced), `empty` (nothing here yet), `pending` (waits for data not recorded yet or an export). */
   kind?: 'error' | 'empty' | 'pending';
   title: string;
   message?: ReactNode;

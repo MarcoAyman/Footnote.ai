@@ -1,4 +1,4 @@
-"""Nothing under eval/tools imports footnote (plan 10.5, 13.2): the test set stays independent of the system."""
+"""Nothing under eval/tools imports footnote: the test set stays independent of the system."""
 
 import ast
 from pathlib import Path

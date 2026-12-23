@@ -1,4 +1,4 @@
-"""LocalGuard + error envelope (plan 4.5): Host, Origin, CSRF header, no-store, body size, canary logs."""
+"""LocalGuard + error envelope: Host, Origin, CSRF header, no-store, body size, canary logs."""
 
 from __future__ import annotations
 

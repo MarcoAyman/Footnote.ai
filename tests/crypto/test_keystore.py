@@ -1,4 +1,4 @@
-"""crypto/keystore.py: wrapped DEKs in SQLite, journal_mode DELETE, secure_delete ON, never a WAL (plan 6, 9.3)."""
+"""crypto/keystore.py: wrapped DEKs in SQLite, journal_mode DELETE, secure_delete ON, never a WAL."""
 
 import os
 import sqlite3

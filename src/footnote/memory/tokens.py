@@ -1,4 +1,4 @@
-"""Token estimates with the pinned Qwen tokenizer (plan 8).
+"""Token estimates with the pinned Qwen tokenizer.
 
 Counts reuse `ingest.tokens` (same tokenizer file, same `encode(add_special_tokens=False)`); the file's sha256 is
 checked once per path against `memory.tokenizer_sha256`. Estimates are counts x `memory.estimate_factor`.

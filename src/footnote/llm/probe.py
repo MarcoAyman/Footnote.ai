@@ -1,4 +1,4 @@
-"""Provider probe (plan 7.2): reachability, model presence, digest and one tiny completion, for both providers."""
+"""Provider probe: reachability, model presence, digest and one tiny completion, for both providers."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Error envelope (decision S8): {"error": {"code", "message", "request_id"[, "details"]}}.
+"""Error envelope: {"error": {"code", "message", "request_id"[, "details"]}}.
 
 Messages are fixed strings per code. Input values, exception messages and bodies never reach a response or a log.
 

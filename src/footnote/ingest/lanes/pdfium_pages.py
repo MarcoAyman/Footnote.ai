@@ -1,6 +1,6 @@
 """Glyphs, rows and segments of one PDF page from pypdfium2 (shared by triage and the text lane).
 
-Coordinates are PDF points with the origin at the top-left of the rotation-normalised page (decision P2), rounded to
+Coordinates are PDF points with the origin at the top-left of the rotation-normalised page, rounded to
 two decimals so artefacts stay byte-stable. A row is one baseline (superscripts and subscripts join the row they sit
 on); a row splits into segments at gaps wider than `SEGMENT_GAP_EM` font sizes (margin numbers, table cells).
 """

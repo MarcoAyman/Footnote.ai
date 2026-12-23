@@ -1,4 +1,4 @@
-"""crypto/keys.py: per-session DEKs and the library key, wrapped under the KEK with AAD `key_id|kind` (9.1)."""
+"""crypto/keys.py: per-session DEKs and the library key, wrapped under the KEK with AAD `key_id|kind`."""
 
 import os
 import uuid

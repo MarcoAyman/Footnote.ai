@@ -1,4 +1,4 @@
-"""/dev/shm/footnote-<job>/ work directories (plan 4.4): clear temp files for uploads live only here.
+"""/dev/shm/footnote-<job>/ work directories: clear temp files for uploads live only here.
 
 `tmpdir_env` is the TMPDIR switch for Docling.
 """
@@ -43,7 +43,7 @@ _TMP_VARS = ("TMPDIR", "TEMP", "TMP")
 
 @contextmanager
 def tmpdir_env(workdir: Path) -> Iterator[Path]:
-    """Point TMPDIR/TEMP/TMP and `tempfile.tempdir` at `workdir` (Docling's temp files stay in /dev/shm, P15).
+    """Point TMPDIR/TEMP/TMP and `tempfile.tempdir` at `workdir` (Docling's temp files stay in /dev/shm).
 
     Process-global: the worker converts one document at a time. Restores the previous values in finally.
     """

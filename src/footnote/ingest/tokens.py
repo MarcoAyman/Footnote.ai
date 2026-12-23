@@ -1,4 +1,4 @@
-"""Token counts with the pinned chat tokenizer (P6): chunk tokens, parent cap, hard leaf max.
+"""Token counts with the pinned chat tokenizer: chunk tokens, parent cap, hard leaf max.
 
 The tokenizer file is `memory.tokenizer_path` (fetched and sha256-checked by `make tokenizer`). It is loaded once
 per path and counts `encode(text, add_special_tokens=False)`, the same count the query side uses for estimates.

@@ -67,7 +67,7 @@ export type StepId = 'triage' | 'furniture' | 'tree' | 'leaves' | 'arms' | 'writ
 
 export interface StoryStep {
   id: StepId;
-  /** The pipeline stage(s) the step shows (plan 5.1, 5.2). */
+  /** The pipeline stage(s) the step shows. */
   code: string;
   title: string;
   text: string;
@@ -202,7 +202,7 @@ export const page178: SheetBlock[] = [
   { kind: 'furniture', text: '- Seite 178 von 490 -', foot: true },
 ];
 
-/** Step 1: the four lanes (plan 5.1, I1) and the signals measured per page. */
+/** Step 1: the four lanes (I1) and the signals measured per page. */
 export const triage = {
   title: 'triage lanes',
   lanes: [
@@ -231,7 +231,7 @@ export const trail = [
 /** Margin notes on the sheet (step 4). */
 export const leafNotes = { leaf: 'leaf', parent: 'parent § 573c', twin: 'same sentence', then: 'Then I6–I8: anchors and pages, a vector made on this machine, one encrypted write.' };
 
-/** Step 5: the three arms (plan 5.2, Q3) and the fusion (Q4). */
+/** Step 5: the three arms (Q3) and the fusion (Q4). */
 export const arms = {
   list: [
     { id: 'anchor', name: 'anchor arm', how: 'SQL on the anchor columns', sees: 'no § in the question: silent', silent: true },

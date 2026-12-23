@@ -1,9 +1,9 @@
-"""Generic chunker (F5-F12, plan 5.1): clauses and sub-clauses for contracts and terms, ~generic_words word windows
+"""Generic chunker (F5-F12): clauses and sub-clauses for contracts and terms, ~generic_words word windows
 (generic_overlap_words overlap) for prose, row groups for tables (rows are atomic, the header row rides in the
 trail of later groups); parent = the clause / heading section / table, capped and windowed.
 
-Contract clauses numbered `§ n` still set `anchors.section` / `anchors.para` (`§ 4 Abs. 1`), with `law` empty
-(decision P9). The shared engine lives in `chunk.build_chunks`.
+Contract clauses numbered `§ n` still set `anchors.section` / `anchors.para` (`§ 4 Abs. 1`), with `law` empty.
+The shared engine lives in `chunk.build_chunks`.
 """
 
 from __future__ import annotations

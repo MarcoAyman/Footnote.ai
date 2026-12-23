@@ -1,6 +1,6 @@
-"""Startup janitor (plan 6, 9.3 step 5): finish sessions left in `deleting` and recover stale jobs.
+"""Startup janitor: finish sessions left in `deleting` and recover stale jobs.
 
-Runs at worker start (P2) and via `footnote db janitor`. Stale = `running` with `locked_at` older than
+Runs at worker start and via `footnote db janitor`. Stale = `running` with `locked_at` older than
 `worker.stale_lock_minutes`: requeued while attempts < `worker.max_attempts`, otherwise failed with
 `attempts_exhausted`.
 """

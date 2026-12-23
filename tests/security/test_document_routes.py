@@ -1,4 +1,4 @@
-"""Document and library routes (plan 4.5, 11.5): session scoping, guard headers, size and type limits, no clear text.
+"""Document and library routes: session scoping, guard headers, size and type limits, no clear text.
 
 Needs the running Postgres (the routes read and write real rows), so every test skips without it.
 """

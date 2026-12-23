@@ -4,7 +4,7 @@ import * as S from './schemas';
 
 const rid = 'a'.repeat(32);
 
-describe('schemas: fixed shapes (P1)', () => {
+describe('schemas: fixed shapes', () => {
   it('error envelope parses every contract code and rejects an unknown one', () => {
     for (const code of S.ErrorCode.options) {
       expect(S.ErrorEnvelope.safeParse({ error: { code, message: 'x', request_id: rid } }).success).toBe(true);
@@ -45,7 +45,7 @@ describe('schemas: fixed shapes (P1)', () => {
   });
 });
 
-describe('schemas: P4 shapes (provisional until recorded)', () => {
+describe('schemas: API shapes (checked against recorded bodies)', () => {
   it('parse the placeholder bodies', () => {
     expect(S.Session.parse(D.session).id).toBe(D.ids.session);
     expect(S.DocumentList.parse({ documents: D.documents }).documents).toHaveLength(1);
@@ -77,7 +77,7 @@ describe('schemas: P4 shapes (provisional until recorded)', () => {
   });
 });
 
-describe('schemas: snapshot files (P6)', () => {
+describe('schemas: snapshot files', () => {
   it('placeholders parse and carry no numbers', () => {
     const latest = S.ResultsLatest.parse({ placeholder: true, metrics: [] });
     expect(latest).toMatchObject({ placeholder: true, metrics: [] });

@@ -1,4 +1,4 @@
-"""I8 encrypt + store: one document atomically (documents, pages, chunks), fingerprint (9.4).
+"""I8 encrypt + store: one document atomically (documents, pages, chunks), fingerprint.
 
 One transaction per document. Library: any earlier row with the same id is replaced (session attachments are
 restored). Upload: the row the route created is filled in. Unsearchable documents (B29, C08, C20) are stored
@@ -33,7 +33,7 @@ def chunk_print(
     char_end: int,
     tokens: int,
 ) -> ChunkPrint:
-    """The per-chunk tuple of the index fingerprint (9.4); shared by the writer and the DB re-reader."""
+    """The per-chunk tuple of the index fingerprint; shared by the writer and the DB re-reader."""
     from footnote.types import chunk_display_id
 
     return ChunkPrint(
@@ -334,7 +334,7 @@ def is_stored(document_id: str, fingerprint: str | None, settings: Settings) -> 
 
 
 def library_fingerprint(settings: Settings) -> str | None:
-    """Index fingerprint (9.4) over every ready library chunk + the embedder digest; written to the run manifest
+    """Index fingerprint over every ready library chunk + the embedder digest; written to the run manifest
     and the `runs` row at the end of `ingest library`. None when the library holds no chunk."""
     from footnote.crypto.keys import get_key_manager
     from footnote.db.pool import connection

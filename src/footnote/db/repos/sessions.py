@@ -1,6 +1,6 @@
-"""sessions: one row per chat session; the title is encrypted under the session's own DEK (plan 6, 9.1).
+"""sessions: one row per chat session; the title is encrypted under the session's own DEK.
 
-Sessions in `deleting` are hidden from `get`, `list_active` and `update` (9.3 step 1); `is_deleting` lets the
+Sessions in `deleting` are hidden from `get`, `list_active` and `update`; `is_deleting` lets the
 API answer 409 session_deleting instead of 404. A deleting session never goes back to another status.
 """
 

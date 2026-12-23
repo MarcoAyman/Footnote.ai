@@ -1,4 +1,4 @@
-"""Spine: settings load, reject unknown keys, keep secrets out of repr/dumps."""
+"""Settings: settings load, reject unknown keys, keep secrets out of repr/dumps."""
 
 import pytest
 from pydantic import ValidationError

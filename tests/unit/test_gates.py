@@ -1,4 +1,4 @@
-"""The public-safety gate scripts (plan 13.3), exercised on throwaway git repos."""
+"""The public-safety gate scripts, exercised on throwaway git repos."""
 
 PLANT = "PLANTED_TEST_STRING_7f3a"
 

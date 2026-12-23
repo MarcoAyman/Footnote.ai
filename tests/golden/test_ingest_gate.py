@@ -1,4 +1,4 @@
-"""P2 gate over a finished library ingest run (plan P2). Set FOOTNOTE_GATE_RUN=<run id> to run it."""
+"""Ingest quality gate over a finished library ingest run. Set FOOTNOTE_GATE_RUN=<run id> to run it."""
 
 import json
 import os

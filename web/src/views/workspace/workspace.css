@@ -1,4 +1,4 @@
-/* Workspace view (route /app). Owned by the workspace builder from P5b on. */
+/* Workspace view (route /app). */
 .ws-view {
   padding: clamp(1rem, 3vh, 1.8rem) var(--gutter) clamp(2rem, 6vh, 3.5rem);
   max-width: var(--page-max);

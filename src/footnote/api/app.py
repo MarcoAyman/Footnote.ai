@@ -1,4 +1,4 @@
-"""App factory and the `serve` / `api openapi` CLI targets (plan 11.5, 4.5)."""
+"""App factory and the `serve` / `api openapi` CLI targets."""
 
 from __future__ import annotations
 

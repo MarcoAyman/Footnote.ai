@@ -1,4 +1,4 @@
-"""Clear code columns (plan 4.5): repos reject anything but a code, and migration 003's CHECKs back them up."""
+"""Clear code columns: repos reject anything but a code, and migration 003's CHECKs back them up."""
 
 from __future__ import annotations
 

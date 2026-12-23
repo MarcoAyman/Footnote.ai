@@ -2,7 +2,7 @@
 
 Both chunkers share one engine (`build_chunks`): it walks the I4 tree, turns every leaf-level node (Abs., block,
 editorial note, Rn., table, sub-clause) into one or more leaves, and gives every leaf a parent (its §, decision
-part, clause or heading section). Every chunk is a slice of the one document text (decision P1):
+part, clause or heading section). Every chunk is a slice of the one document text:
 `chunk.text == doc.text[chunk.char_start:chunk.char_end]`.
 
 - Leaves start after their printed marker (`(1) `, `23 `, `§ 4 Abs. 1: `); markers and headings are counted as

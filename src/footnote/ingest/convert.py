@@ -1,6 +1,6 @@
 """I2 convert: positioned elements per lane (text: pypdfium2; layout + OCR: Docling on CPU).
 
-Fallback chain per page (brief 3.2): text -> layout -> ocr; layout -> ocr; an OCR error leaves the page empty
+Fallback chain per page: text -> layout -> ocr; layout -> ocr; an OCR error leaves the page empty
 (listed). Without the `ingest` extra (Docling not installed, e.g. CI) layout pages are read by the text lane and OCR
 pages stay empty; both are noted. Notes carry one `lane_fallback:<page>` / `empty_page:<page>` per page, so
 `documents.warnings` counts pages. The document fails with `convert_failed` only when no page produced text and at

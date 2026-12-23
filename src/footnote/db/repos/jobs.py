@@ -1,4 +1,4 @@
-"""jobs: the ingest queue (plan 4.1, 6). Claimed with FOR UPDATE SKIP LOCKED; no encrypted columns.
+"""jobs: the ingest queue. Claimed with FOR UPDATE SKIP LOCKED; no encrypted columns.
 
 `finish` / `fail` only move a job that is still `running`, so a job cancelled by session delete stays
 cancelled even if the worker finishes it afterwards.
@@ -87,7 +87,7 @@ def fail(conn: psycopg.Connection, job_id: int, error_code: str) -> bool:
 
 
 def cancel_for_session(conn: psycopg.Connection, sid: uuid.UUID) -> int:
-    """Cancel queued and running jobs of the session's uploads (9.3 step 2)."""
+    """Cancel queued and running jobs of the session's uploads."""
     cur = conn.execute(
         "UPDATE jobs SET state = 'cancelled', locked_at = NULL WHERE state IN ('queued', 'running') "
         "AND document_id IN (SELECT id FROM documents WHERE session_id = %s)",

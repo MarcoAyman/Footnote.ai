@@ -1,4 +1,4 @@
-"""Canary (plan P1a, 9.5): plaintext written through every encrypted column never appears in Postgres."""
+"""Canary: plaintext written through every encrypted column never appears in Postgres."""
 
 import uuid
 
@@ -29,7 +29,7 @@ def test_canary_never_in_clear(pool, keys, full_session, scan):
         info = full_session(c, keys, canary)
 
     with pool.connection() as c:
-        # The schema has exactly the encrypted columns the builder filled (a new *_enc column fails here
+        # The schema has exactly the encrypted columns this test fills (a new *_enc column fails here
         # until the canary covers it).
         enc = {
             (t, col)

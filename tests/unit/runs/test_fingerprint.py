@@ -47,7 +47,7 @@ def test_config_digest_ignores_comments_not_values(make_settings, tmp_path):
     make_settings()  # a temp .env with fake secrets, named by FOOTNOTE_ENV_FILE
     env = os.environ["FOOTNOTE_ENV_FILE"]
     original = SETTINGS_YAML.read_text(encoding="utf-8")
-    line = "  float_dp: 6               # canonical JSON rounds floats to 6 dp (10.8 level 1); frozen"
+    line = "  float_dp: 6               # canonical JSON rounds floats to 6 dp (repro level 1); frozen"
     assert line in original
 
     def digest(text: str) -> str:

@@ -1,4 +1,4 @@
-"""Law chunker (F1-F4, plan 5.1): one Abs. / subsection per leaf (the whole § when it has none), Rn. for decisions,
+"""Law chunker (F1-F4): one Abs. / subsection per leaf (the whole § when it has none), Rn. for decisions,
 Rz./Tz. for guidance; parent = the § / decision part / numbered section, capped and windowed.
 
 Long leaves are split at Satz boundaries (superscript Satz markers, Nr. items, else sentence ends) and flagged

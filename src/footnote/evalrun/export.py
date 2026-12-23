@@ -9,7 +9,7 @@ A value is `{value, ci_low, ci_high, n}`; a metric with n = 0 or no value is lef
 Only numbers leave the run directory: no question, quote or passage text.
 
 `write_keys` stores one run's keys beside its metrics (`keys.json`); `latest_document` merges the headline runs
-of each provider into the `ResultsLatest` shape for the snapshot exporter (`make export`, P6), which picks the runs
+of each provider into the `ResultsLatest` shape for the snapshot exporter (`make export`), which picks the runs
 by rule (`docs/results/headline.yaml`), never by recency.
 """
 

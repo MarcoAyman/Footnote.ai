@@ -1,11 +1,11 @@
 """Query-time interfaces.
 
-One file holds every shape that crosses a P4 module boundary: the query stage table Q0-Q10 (plan 5.2), the `detail`
-payload each stage writes into its `StageRecord` (what the glass box shows, 11.3), the retrieval types (anchors,
+One file holds every shape that crosses a query module boundary: the query stage table Q0-Q10, the `detail`
+payload each stage writes into its `StageRecord` (what the glass box shows), the retrieval types (anchors,
 scope, arm hits, fused hits, grade, selected passages), the answer types (model reply, citation checks, refusal
 decision), the memory types (window budget, estimate, tracker decision, notes) and the request/result of one query.
 
-Rules every P4 module follows:
+Rules every query module follows:
 - A stage sets `rec.detail = <XDetail>(...).model_dump(mode="json")`. `input`/`output` hold counts only (they become
   the clear `traces.summary`); `notes` hold `QueryCode` values (optionally `code:n` or `code:<arm>`). Text (question,
   passages, quotes, reply) lives only in `detail`, which is stored encrypted (`traces.payload_enc`).
@@ -32,14 +32,14 @@ from footnote.types import (
     TurnStatus,
 )
 
-# --- stage table (5.2) ---------------------------------------------------------------------------
+# --- stage table ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class QueryStageSpec:
     index: int
     name: str
-    blocks: tuple[str, ...]  # glass-box blocks fed by this stage (11.3)
+    blocks: tuple[str, ...]  # glass-box blocks fed by this stage
 
 
 QUERY_STAGES: tuple[QueryStageSpec, ...] = (
@@ -248,7 +248,7 @@ class GradeResult(_M):
 
 
 class Passage(_M):
-    """One context block `[S<n>]`. `text == doc.text[char_start:char_end]` of its document (P2 decision P1)."""
+    """One context block `[S<n>]`. `text == doc.text[char_start:char_end]` of its document."""
 
     label: str  # "S1".."Sn" in block order (= fused rank order of the first leaf in the block)
     chunk_id: str  # the block's chunk (a parent when one fits, else the leaf)
@@ -314,7 +314,7 @@ class QuoteBox(_M):
 
 
 class Citation(_M):
-    """A verified citation as the API serves it (Turn.citations, 11.5). Built by answer/render.py."""
+    """A verified citation as the API serves it (Turn.citations). Built by answer/render.py."""
 
     n: int = Field(ge=1)
     document_id: uuid.UUID
@@ -545,7 +545,7 @@ class QueryRequest(_M):
     document_ids: list[uuid.UUID] | None = None  # None = whole session / whole library
     history: list[HistoryTurn] = Field(default_factory=list)  # full turns (not compacted), oldest first
     notes: list[Note] = Field(default_factory=list)  # oldest first
-    eval_mode: bool = False  # fallback none, model walk off (7.3)
+    eval_mode: bool = False  # fallback none, model walk off
     model: str | None = None  # eval pin
 
 

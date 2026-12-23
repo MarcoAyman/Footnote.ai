@@ -1,8 +1,8 @@
-"""Text lane (I2, decision P5): born-digital pages read with pypdfium2, one Element per row segment.
+"""Text lane (I2): born-digital pages read with pypdfium2, one Element per row segment.
 
 Reading order is top to bottom, then left to right inside a row (the lane only gets single-column pages; columns
 and tables go to the layout lane). Every element carries word boxes (runs of non-space chars) so quote boxes can be
-derived later (P12). Kinds: HEADING (bold or larger than the page's body size), MARGIN (a bare number outside the
+derived later. Kinds: HEADING (bold or larger than the page's body size), MARGIN (a bare number outside the
 body column: Rn./Rz.), TEXT otherwise. Running headers and footers stay TEXT here: normalise reads the printed page
 from them and removes them.
 """

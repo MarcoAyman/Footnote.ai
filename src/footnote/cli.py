@@ -1,7 +1,7 @@
-"""`footnote` command line (stdlib argparse). Spine-owned: builders fill the target functions, never this file.
+"""`footnote` command line (stdlib argparse).
 
 Every command maps to `<module>:<function>(args: argparse.Namespace) -> int`, imported lazily. A target that does
-not exist yet prints `not built yet (phase PX)` and exits 1. Import errors inside a built module are not hidden.
+not exist yet prints `not built yet` and exits 1. Import errors inside a built module are not hidden.
 """
 
 from __future__ import annotations
@@ -22,14 +22,13 @@ class Command:
     words: tuple[str, ...]
     module: str
     func: str
-    phase: str
     help: str
     args: Callable[[argparse.ArgumentParser], None] = field(default=lambda p: None)
 
 
 def _probe_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
-        "--full", action="store_true", help="full probe: one-token chat calls (7.2); loads the local model"
+        "--full", action="store_true", help="full probe: one-token chat calls; loads the local model"
     )
     p.add_argument("--provider", choices=["ollama", "nvidia", "all"], default="all")
     p.add_argument("--json", action="store_true", help="print JSON instead of a table")
@@ -83,7 +82,9 @@ def _eval_run_args(p: argparse.ArgumentParser) -> None:
         "--provider", choices=["ollama", "nvidia"], default=None, help="default: eval.headline_provider"
     )
     p.add_argument("--slice", action="store_true", help="redistributable slice index only")
-    p.add_argument("--retrieval-only", action="store_true", help="stages 0-1 + metrics (P7 clean clone)")
+    p.add_argument(
+        "--retrieval-only", action="store_true", help="stages 0-1 + metrics (for the clean-clone check)"
+    )
 
 
 def _rescore_args(p: argparse.ArgumentParser) -> None:
@@ -91,26 +92,17 @@ def _rescore_args(p: argparse.ArgumentParser) -> None:
 
 
 COMMANDS: tuple[Command, ...] = (
-    Command(("db", "migrate"), "footnote.db.migrate", "cli_migrate", "P1a", "apply DB migrations"),
-    Command(
-        ("db", "janitor"), "footnote.worker.janitor", "cli_janitor", "P1a", "finish sessions left in deleting"
-    ),
-    Command(("llm", "probe"), "footnote.llm.probe", "cli_probe", "P1b", "probe providers", _probe_args),
-    Command(("serve",), "footnote.api.app", "cli_serve", "P1c", "run the API on 127.0.0.1:8040"),
-    Command(
-        ("api", "openapi"), "footnote.api.app", "cli_openapi", "P1c", "write the OpenAPI JSON", _openapi_args
-    ),
-    Command(
-        ("gpu", "check"), "footnote.runs.gpulock", "cli_gpu_check", "P1c", "refuse if GPU busy", _gpu_args
-    ),
-    Command(
-        ("worker",), "footnote.worker.loop", "cli_worker", "P2", "run the ingestion worker", _worker_args
-    ),
+    Command(("db", "migrate"), "footnote.db.migrate", "cli_migrate", "apply DB migrations"),
+    Command(("db", "janitor"), "footnote.worker.janitor", "cli_janitor", "finish sessions left in deleting"),
+    Command(("llm", "probe"), "footnote.llm.probe", "cli_probe", "probe providers", _probe_args),
+    Command(("serve",), "footnote.api.app", "cli_serve", "run the API on 127.0.0.1:8040"),
+    Command(("api", "openapi"), "footnote.api.app", "cli_openapi", "write the OpenAPI JSON", _openapi_args),
+    Command(("gpu", "check"), "footnote.runs.gpulock", "cli_gpu_check", "refuse if GPU busy", _gpu_args),
+    Command(("worker",), "footnote.worker.loop", "cli_worker", "run the ingestion worker", _worker_args),
     Command(
         ("ingest", "library"),
         "footnote.ingest.pipeline",
         "cli_ingest_library",
-        "P2",
         "build the index",
         _ingest_args,
     ),
@@ -118,7 +110,6 @@ COMMANDS: tuple[Command, ...] = (
         ("ingest", "doc"),
         "footnote.ingest.pipeline",
         "cli_ingest_doc",
-        "P2",
         "ingest one document into a run",
         _ingest_doc_args,
     ),
@@ -126,26 +117,20 @@ COMMANDS: tuple[Command, ...] = (
         ("ingest", "status"),
         "footnote.ingest.pipeline",
         "cli_ingest_status",
-        "P2",
         "per-document stage status of an ingest run",
         _ingest_status_args,
     ),
-    Command(
-        ("ask",), "footnote.api.routes.ask", "cli_ask", "P4", "stateless ask over the library", _ask_args
-    ),
-    Command(("eval", "run"), "footnote.evalrun.run", "cli_eval_run", "P4", "eval run", _eval_run_args),
-    Command(("eval", "tune"), "footnote.evalrun.run", "cli_tune", "P4", "the pre-registered dev grid"),
-    Command(
-        ("eval", "rescore"), "footnote.evalrun.run", "cli_rescore", "P4", "recompute metrics", _rescore_args
-    ),
+    Command(("ask",), "footnote.api.routes.ask", "cli_ask", "stateless ask over the library", _ask_args),
+    Command(("eval", "run"), "footnote.evalrun.run", "cli_eval_run", "eval run", _eval_run_args),
+    Command(("eval", "tune"), "footnote.evalrun.run", "cli_tune", "the pre-registered dev grid"),
+    Command(("eval", "rescore"), "footnote.evalrun.run", "cli_rescore", "recompute metrics", _rescore_args),
     Command(
         ("eval", "hydrate"),
         "footnote.evalrun.run",
         "cli_hydrate",
-        "P3",
         "refill eval/private from the corpus",
     ),
-    Command(("export",), "footnote.export", "cli_export", "P5", "write web snapshot files"),
+    Command(("export",), "footnote.export", "cli_export", "write web snapshot files"),
 )
 
 
@@ -170,7 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _not_built(cmd: Command) -> int:
-    print(f"footnote {' '.join(cmd.words)}: not built yet (phase {cmd.phase})", file=sys.stderr)
+    print(f"footnote {' '.join(cmd.words)}: not built yet", file=sys.stderr)
     return 1
 
 

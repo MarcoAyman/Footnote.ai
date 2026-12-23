@@ -1,4 +1,4 @@
-"""API request/response models (11.5). The API is the source of truth: web/src/api/schemas.ts follows these, checked
+"""API request/response models. The API is the source of truth: web/src/api/schemas.ts follows these, checked
 against real bodies recorded in web/src/api/__recorded__/ (docs/api/contract.md).
 
 Turn lifecycle: `POST /sessions/{sid}/turns` validates Q0 (length, cap, compacting, deleting, scope) before storing
@@ -173,7 +173,7 @@ class MemoryNote(BaseModel):
 
 
 class Memory(BaseModel):
-    """GET /sessions/{sid}/memory: the MemoryPanel gauge (11.3)."""
+    """GET /sessions/{sid}/memory: the MemoryPanel gauge."""
 
     session_id: uuid.UUID
     provider: Provider

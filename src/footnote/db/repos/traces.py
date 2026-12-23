@@ -1,10 +1,10 @@
-"""traces: one row per stage of a turn or an ingest (plan 5, 6). AAD pk (id), id uuid4 made in Python (S4).
+"""traces: one row per stage of a turn or an ingest. AAD pk (id), id uuid4 made in Python.
 
 `summary` is clear jsonb and must hold codes, counts and timings only (every key a code: CodeError otherwise,
 migration 003 CHECK); everything else goes in the encrypted `payload`. The caller passes the DEK: the session's for turns and uploads, the library key for library ingest.
 
 `session_id` is derived in the INSERT from the subject (`turns.session_id` for a turn, `documents.session_id` for
-an ingest) so the session-delete cascade (9.3) always reaches it; the caller's value is used only when the
+an ingest) so the session-delete cascade always reaches it; the caller's value is used only when the
 subject has no session (library ingest, or a subject id that is not a row).
 """
 

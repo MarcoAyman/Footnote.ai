@@ -1,4 +1,4 @@
-"""OpenAI-compatible chat client for Ollama and NVIDIA (plan 7.1, 7.2).
+"""OpenAI-compatible chat client for Ollama and NVIDIA.
 
 The request body is serialised once, sent as those exact bytes and recorded (dict + sha256). The API key is read
 from `settings.secrets` and never reaches a record, repr, log or exception.

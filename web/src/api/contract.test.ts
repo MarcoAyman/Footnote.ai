@@ -12,7 +12,7 @@ import * as S from './schemas';
 const DIR = resolve(__dirname, '__recorded__');
 
 const UUID = '[0-9a-fA-F-]{36}';
-/** Route pattern → schema, per method (plan 11.5). */
+/** Route pattern → schema, per method. */
 const ROUTES: Array<[string, RegExp, z.ZodMiniType | null]> = [
   ['GET', /^\/api\/v1\/health$/, S.Health],
   ['GET', /^\/api\/v1\/providers$/, S.ProvidersResponse],

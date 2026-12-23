@@ -1,4 +1,4 @@
-"""Stage timing and stage files (plan 5, 10.7). Notes hold codes and type names only, never exception text."""
+"""Stage timing and stage files. Notes hold codes and type names only, never exception text."""
 
 from __future__ import annotations
 

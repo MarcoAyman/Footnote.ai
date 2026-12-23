@@ -1,4 +1,4 @@
-"""Session document routes (plan 11.5, 4.5): upload, list, attach, detach/delete, status, trace.
+"""Session document routes: upload, list, attach, detach/delete, status, trace.
 
 Session-scoped: a document outside the session's scope is `404 not_found`. Upload: multipart `file`, at most
 `api.max_upload_bytes`, `%PDF-` head (`security.check_pdf_head`), at most `ingest.max_pages` pages; the row, the

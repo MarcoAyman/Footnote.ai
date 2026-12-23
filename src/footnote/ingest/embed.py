@@ -2,7 +2,7 @@
 
 Leaves only, in ordinal order. Input per leaf = `chunk.header() + "\\n" + chunk.text`. Native Ollama endpoint with
 `truncate: false` and `num_ctx` from settings; a text too long for the window is an error, never a silent cut.
-`embed_texts` is shared with the retrieval code (P4), which embeds queries one at a time.
+`embed_texts` is shared with the retrieval code, which embeds queries one at a time.
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def _embed_raw(
 def embed_texts(
     texts: list[str], *, settings: Settings | None = None, http: httpx.Client | None = None
 ) -> np.ndarray:
-    """L2-normalised float32 vectors, shape (len(texts), dims). Shared with P4 (one text per call for queries)."""
+    """L2-normalised float32 vectors, shape (len(texts), dims). Shared with retrieval (one text per call for queries)."""
     s = settings or get_settings()
     own = http is None
     client = http or _client(s)

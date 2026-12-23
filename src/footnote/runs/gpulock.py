@@ -1,4 +1,4 @@
-"""GPU lock and busy check (plan 7.5). Reads pids and MB only; never process names or command lines.
+"""GPU lock and busy check. Reads pids and MB only; never process names or command lines.
 
 Busy rule (process side): nvidia-smi cannot say which pid is the Ollama runner without reading process names, so
 the check works on totals. Ollama's `/api/ps` `size_vram` counts the model weights and KV cache but not the runner's

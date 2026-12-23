@@ -1,4 +1,4 @@
-"""The two-level key chain (plan 9.1): a KEK from `.env`, one random DEK per session plus one library DEK.
+"""The two-level key chain: a KEK from `.env`, one random DEK per session plus one library DEK.
 
 DEKs are wrapped with the KEK using the cipher layout and AAD ``f"{key_id}|{kind}"`` and stored in the
 `Keystore`. Unwrapped DEKs live in a bounded in-process LRU cache; `evict` drops one from the cache (9.3
@@ -115,7 +115,7 @@ class KeyManager:
             return dek
 
     def cached(self, key_id: str) -> bool:
-        """Cache probe (tests, 9.3)."""
+        """Cache probe (tests)."""
         with self._lock:
             return key_id in self._cache
 
