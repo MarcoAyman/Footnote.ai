@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 COMPOSE = docker compose -f infra/docker-compose.yml --env-file .env
 
-.PHONY: help env sync hooks models tokenizer docling-models up down migrate fetch-data verify-data mirror lexicon ingest-library dev web-dev probe ask eval tune rescore gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
+.PHONY: help start env sync hooks models tokenizer docling-models up down migrate fetch-data verify-data mirror lexicon ingest-library dev web-dev probe ask eval tune rescore gpu-check readme export test test-integration test-live lint fmt web-test web-check web-live-check contract-check secret-scan forbidden-strings licence-scan public-text honesty prepush
 
 .DEFAULT_GOAL := help
 
@@ -23,6 +23,7 @@ help:
 	@printf '  %-18s %s\n' 'ingest-library' 'build the index'
 	@printf '  %-18s %s\n' 'dev' 'API (127.0.0.1:8040) + worker'
 	@printf '  %-18s %s\n' 'web-dev' 'Vite dev server on 127.0.0.1:5184 (MOCKS=1: placeholder API)'
+	@printf '  %-18s %s\n' 'start' 'database + API + worker + console in one terminal (Ctrl-C stops all)'
 	@printf '  %-18s %s\n' 'probe' 'provider probe'
 	@printf '  %-18s %s\n' 'ask' 'stateless ask'
 	@printf '  %-18s %s\n' 'eval' 'eval run'
@@ -109,6 +110,17 @@ $(WEB_DEPS): web/package-lock.json
 
 web-dev: $(WEB_DEPS)
 	cd web && $(if $(MOCKS),npm run dev:mock,npm run dev)
+
+# One terminal: database, API + worker and the console together. Ctrl-C stops all of them.
+start: $(WEB_DEPS)
+	$(COMPOSE) up -d --wait
+	@curl -sf http://127.0.0.1:11434/api/version >/dev/null || echo 'warning: Ollama is not answering on 127.0.0.1:11434 (run: ollama serve)'
+	@echo 'Footnote.ai: console http://127.0.0.1:5184 · API http://127.0.0.1:8040 · Ctrl-C stops everything'
+	@trap 'kill $$(jobs -p) 2>/dev/null' INT TERM EXIT; \
+	uv run python -m footnote serve & \
+	uv run python -m footnote worker & \
+	npm --prefix web run dev & \
+	wait
 
 probe:
 	uv run python -m footnote llm probe

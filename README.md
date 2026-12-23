@@ -166,11 +166,12 @@ make up migrate       # PostgreSQL 17 + pgvector in Docker on 127.0.0.1, then th
 make fetch-data DATASET_SRC=<folder with the extracted mirror>   # see "Corpus and licences"
 make verify-data      # ok / drift / missing per file, against the manifest's sha256
 make ingest-library   # build the index; a run record lands under runs/
-make dev              # API + worker on http://127.0.0.1:8040
-make web-dev          # the console on http://127.0.0.1:5184
+make start            # database, API + worker (127.0.0.1:8040) and the console (http://127.0.0.1:5184); Ctrl-C stops all
 ```
 
-In the workspace, press **Use the samples** (the BGB and the synthetic lease), ask *Mit welcher Frist kann der Mieter kündigen?*, then click footnote 1. From the shell: `make ask Q="..."` asks the library without a session, and `make probe` shows which providers answer. To use Cloud sessions, put `NVIDIA_API_KEY` in `.env`. The Cloud model answers differently from the local one and often refuses § 573c questions (see "Honest limits").
+`make dev` and `make web-dev` start the backend and the console separately, one terminal each.
+
+In the workspace, press **Use the samples** (the BGB and the synthetic lease), ask *Mit welcher Frist kann der Mieter nach § 573c BGB kündigen?*, then click footnote 1. From the shell: `make ask Q="..."` asks the library without a session, and `make probe` shows which providers answer. To use Cloud sessions, put `NVIDIA_API_KEY` in `.env`. The Cloud model answers differently from the local one and often refuses § 573c questions (see "Honest limits").
 
 Evaluation: `make tune` (the dev grid), `make eval SPLIT=dev PROVIDER=ollama`, `make rescore RUN=<run id>`, then `make readme` to rewrite the results section. Checks: `make test`, `make test-integration`, `make web-test`, `make web-check` and `make prepush` (secret scan, private-name gate, licence gate, public-text gate).
 
